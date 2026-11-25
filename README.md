@@ -110,7 +110,8 @@ incomplète (code 2). Les CSV servent aussi à consulter les résultats et à re
 
 - **Python 3.11 ou plus récent** : les règles de repérage sont lues avec `tomllib`, apparu avec
   Python 3.11. À la racine du projet : `pip install -r requirements.txt` (psycopg pour PostgreSQL,
-  rapidfuzz pour les noms proches, zensical pour le site seulement).
+  sqlmodel pour les tables, rapidfuzz pour les noms proches, fastapi, uvicorn et httpx pour l'API,
+  zensical pour le site seulement).
 - **PostgreSQL 13 ou plus récent** : c'est la version minimale, à cause des extensions qu'installe
   `schema.sql` (décision 4 de [decisions.md](notes/decisions.md)). Versions essayées : 18, et
   17 sur Supabase.
@@ -203,6 +204,23 @@ ce fichier quand on ouvre `carte/index.html`, sans serveur. Chaque municipalité
 de son état : PGA-Eau repéré, démarche liée, outil seulement ou aucune trace. Un champ de recherche
 retrouve une municipalité par son nom.
 
+## L'API
+
+Une fois la base chargée, `python api.py` sert une API en lecture seule sur
+<http://127.0.0.1:8000>, avec la même connexion que le chargement. Sa documentation interactive est
+sur `/docs`.
+
+| Route | Ce qu'elle rend |
+|---|---|
+| `/municipalites/{code}` | une municipalité par son code géographique, comme `66097` : son territoire, l'état de son PGA-Eau et ses démarches |
+| `/municipalites` | la liste des municipalités, filtrée par `region`, `mrc` ou `etat` (`pga`, `liee`, `outil` ou `aucune`), par pages (`limite`, `decalage`) |
+| `/etats` | le nombre de municipalités dans chacun des quatre états |
+| `/demarches` | les démarches classées à la main, filtrées par `classement` ou par `etat` |
+
+Les routes ne font que lire, et chaque connexion s'ouvre en lecture seule par défaut. Ce n'est pas un
+compte limité à la lecture : pour une mise en ligne, il faudra en créer un. Comme sur la carte,
+« aucune trace » veut dire aucune trace dans les exports chargés, pas « pas de plan ».
+
 ## Le dépôt
 
 ```text
@@ -211,12 +229,15 @@ ift3150-ceriu-barometre/
 ├── completer_contexte.py        dans l'ordre où on les lance
 ├── charger_base.py
 ├── exporter_carte.py
+├── api.py                       l'API en lecture seule sur la base chargée
 ├── barometre/                   le code appelé par les programmes, rangé par sujet : analyse/,
-│                                contexte/, sources/, chargement/, modele/ (une classe par table),
+│                                contexte/, sources/, chargement/, modele/ (une classe SQLModel par
+│                                table, qui déclare sa structure, avec un commentaire par colonne),
 │                                les règles et la lecture de leur fichier, et utilitaires.py, les
 │                                petites fonctions partagées : texte, dates, montants, CSV
 ├── config/                      regles_reperage.toml, les règles de repérage, commentées
-├── schema.sql                   la structure de la base, avec un commentaire par colonne
+├── schema.sql                   ce qui précède les tables : extensions, schémas, recherche
+├── vues.sql                     les vues de consultation
 ├── contexte_municipalites.csv   les fichiers tenus à la main
 ├── regroupements.csv
 ├── demarches.csv
@@ -241,7 +262,7 @@ dont les sauvegardes du contexte.
 python -B -m unittest -v
 ```
 
-Les 185 tests portent sur de petits cas construits, sans les vrais exports ni la base. On peut les
+Les 206 tests portent sur de petits cas construits, sans les vrais exports ni la base. On peut les
 lancer seuls après un changement du code ou des règles de repérage ; le bloc de lancement commence
 aussi par eux.
 
@@ -249,7 +270,7 @@ aussi par eux.
 
 - **Le guide détaillé**, [notes/lancer_le_projet.md](notes/lancer_le_projet.md) : la configuration
   de la connexion, la comparaison avec notre jeu de vérification, les cas à trancher à la main, les
-  changements de `schema.sql`, le dépannage, la base et le site.
+  changements de structure, le dépannage, la base et le site.
 - **Les décisions**, [notes/decisions.md](notes/decisions.md) : les choix du projet, avec le besoin,
   la justification et les limites de chacun.
 - **Le site de suivi**, pour l'historique du projet, semaine par semaine :

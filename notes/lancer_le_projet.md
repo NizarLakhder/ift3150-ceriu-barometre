@@ -2,7 +2,7 @@
 
 Ce guide complète le [README](../README.md), qui donne l'objectif, les sources de données, les
 prérequis et le bloc de commandes de la chaîne. Il sert à configurer la connexion, à comparer ses
-nombres avec les nôtres, à trancher les cas qui demandent une personne, à modifier `schema.sql`, à
+nombres avec les nôtres, à trancher les cas qui demandent une personne, à modifier la structure, à
 réagir à une erreur, à interroger la base et à construire le site. Les raisons des choix sont dans
 [decisions.md](decisions.md).
 
@@ -53,7 +53,7 @@ programmes ont affiché :
 | Complément du contexte | 1 042 organismes ; 2 cas à trancher à la main (deux régies au nom mal écrit) ; 106 organismes non municipaux |
 | Chargement | 28 611 fiches ; 33 démarches ; « Exports comparés : 7/7 » et « Validation complète : aucun écart avec les CSV » ; 0 dossier à classer ; 91 groupes de fournisseurs à vérifier ; code 0 |
 | Carte | 1 281 municipalités : 10 « PGA-Eau repéré », 11 « démarche liée », 5 « outil seulement » et 1 255 « aucune trace » ; 2 démarches hors carte |
-| Tests | 185 tests réussis |
+| Tests | 206 tests réussis |
 
 Avec les mêmes fichiers, ces nombres servent de point de comparaison. Chaque programme les affiche
 à la fin ; les états se retrouvent aussi dans la base :
@@ -92,14 +92,17 @@ Les programmes signalent ces cas ; une personne les tranche.
   contre-exemple dans les tests, les tests, puis toute la chaîne. Le chargement reclasse toutes les
   fiches à chaque passage.
 
-## 4. Modifier `schema.sql`
+## 4. Modifier la structure
 
-Un commentaire ne demande rien. Après un changement de structure (une table, une colonne, un type,
-une contrainte, une vue), lancer `python charger_base.py --reinitialiser`, puis
-`python exporter_carte.py` : un chargement normal n'applique `schema.sql` que si le schéma `seao`
-est absent. Cette option efface les quatre schémas du projet (`territoire`, `organismes`, `seao` et
-`analyses`), toutes leurs données et ce qui en dépend ailleurs dans la base, comme une vue construite
-sur leurs tables, puis recharge tout depuis les fichiers. Si le rechargement échoue, corriger la
+Les tables sont déclarées par les classes de `barometre/modele/` : colonnes, types, clés,
+contraintes et index. `schema.sql` crée ce qui vient avant elles (extensions, schémas, recherche
+sans accents) et `vues.sql` les vues. Un commentaire ne demande rien. Après un changement de
+structure (une table, une colonne, un type, une contrainte, une vue), lancer
+`python charger_base.py --reinitialiser`, puis `python exporter_carte.py` : un chargement normal ne
+crée la structure que si le schéma `seao` est absent. Cette option efface les quatre schémas du
+projet (`territoire`, `organismes`, `seao` et `analyses`), toutes leurs données et ce qui en dépend
+ailleurs dans la base, comme une vue construite sur leurs tables, puis recharge tout depuis les
+fichiers. Si le rechargement échoue, corriger la
 cause et relancer `python charger_base.py`.
 
 ## 5. Dépannage
@@ -135,7 +138,9 @@ n'annule rien non plus : les données chargées restent en base.
 | `seao` | les exports chargés et les fiches, découpées en tables : dossier, fiche, attribution, contrat, fournisseur… |
 | `analyses` | le classement des fiches, les démarches classées à la main et les vues de consultation |
 
-Chaque colonne est commentée dans `schema.sql`. Deux exemples de requêtes :
+Chaque colonne est commentée dans sa classe, dans `barometre/modele/`, et chaque vue dans
+`vues.sql`. L'API en lecture seule (`python api.py`, voir le README) donne aussi l'état des
+municipalités et les démarches. Deux exemples de requêtes :
 
 ```sql
 -- Les dossiers PGA-Eau, avec la population de leur municipalité.

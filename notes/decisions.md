@@ -128,7 +128,7 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
   comparaison aux CSV ; la vérification plus stricte et ses codes de sortie datent du 11 novembre
   2026.
 - **Limites :** une erreur n'annule que l'étape en cours, et un code final 1 ou 2 n'annule rien.
-  `schema.sql` n'est appliqué que si le schéma `seao` est absent : un changement de structure demande
+  La structure n'est créée que si le schéma `seao` est absent : un changement de structure demande
   `--reinitialiser`. Cette option supprime les quatre schémas avec `DROP SCHEMA … CASCADE`, donc
   aussi les objets qui en dépendent ailleurs dans la base. La suppression et la recréation forment
   une seule transaction, mais le rechargement qui suit se fait par étapes.
@@ -180,9 +180,9 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
   d'intervention, démarche voisine…), outil seulement, et aucune trace dans les exports chargés. Le
   18 novembre 2026 : 10, 11, 5 et 1 255 municipalités. L'état « outil seulement » a été séparé des
   démarches liées le 11 novembre 2026.
-- **Justification, notée à l'époque :** le commentaire de la vue dans `schema.sql` : « Un logiciel
-  de gestion d'actifs n'est pas une démarche de plan : il a son propre état. Jamais « pas de plan » :
-  une partie des mandats ne passe pas par le SEAO. »
+- **Justification, notée à l'époque :** le commentaire de la vue, écrit dans `schema.sql` et
+  aujourd'hui dans `vues.sql` : « Un logiciel de gestion d'actifs n'est pas une démarche de plan :
+  il a son propre état. Jamais « pas de plan » : une partie des mandats ne passe pas par le SEAO. »
 - **Limites :** une démarche portée par une régie ou une MRC ne change l'état d'aucune
   municipalité ; la façon de la montrer reste à décider.
 
@@ -244,29 +244,38 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 - **Choix :** les quatre commandes restent à la racine. Trois d'entre elles, `analyser_seao.py`,
   `completer_contexte.py` et `charger_base.py`, ne font plus qu'enchaîner les étapes, et leur code
   est rangé par sujet dans `barometre/`. Un test vérifie que `barometre/` n'importe jamais un
-  programme.
+  programme. L'API, `api.py`, est un programme de plus à la racine : elle lit la base avec les
+  classes de `barometre/modele/`.
 - **Justification, notée à l'époque :** plan de restructuration du 12 novembre 2026 : rien ne change
   pour la personne qui lance les commandes.
 - **Limites :** `exporter_carte.py` garde encore ses traitements : il ne prend dans `barometre/` que
   la connexion. Les trois autres réexportent encore les noms déplacés, pour les tests et les outils
   qui les importent.
 
-### 16. Une classe simple par table
+### 16. Une classe SQLModel par table
 
-- **Besoin :** écrire chaque table de la même façon, sans répéter le SQL.
-- **Choix :** une `dataclass` par table, dans `barometre/modele/`, qui décrit ses colonnes et écrit
-  ses lignes dans la transaction du programme.
-- **Alternative envisagée :** SQLAlchemy, écarté dans le plan de restructuration du 12 novembre
-  2026.
-- **Justification, notée à l'époque** (même plan) : avec SQLAlchemy, il aurait fallu décrire la base
-  une deuxième fois à côté de `schema.sql`, et apprendre un outil de plus.
-- **Limites :** les colonnes sont tout de même écrites deux fois, dans `schema.sql` et dans les
-  classes ; un test vérifie que chaque classe décrit exactement sa table.
+- **Besoin :** écrire chaque table de la même façon, sans répéter le SQL, et décrire la structure
+  une seule fois.
+- **Choix :** une classe SQLModel par table, dans `barometre/modele/`. Elle déclare les colonnes,
+  leurs types PostgreSQL, les clés, les contraintes et les index, et `barometre/modele/structure.py`
+  en tire les instructions de création. Les lignes s'écrivent toujours avec les mêmes requêtes, dans
+  la transaction du programme. `schema.sql` ne garde que ce qui vient avant les tables, et
+  `vues.sql` les vues.
+- **Alternative envisagée :** une `dataclass` par table, à côté de `schema.sql`, retenue le
+  12 novembre 2026 ; SQLAlchemy avait alors été écarté.
+- **Justification, notée à l'époque :** le 12 novembre 2026, avec SQLAlchemy, il aurait fallu
+  décrire la base une deuxième fois à côté de `schema.sql`, et apprendre un outil de plus. Le
+  20 novembre 2026, le superviseur a demandé SQLModel, pour des données plus solides : les clés
+  primaires et étrangères déclarées avec les classes, et une connexion à Supabase par son adresse.
+  La structure n'est plus écrite qu'une fois, dans les classes.
+- **Limites :** SQLModel ne vérifie pas un objet de table à sa création : la classe commune refuse
+  elle-même un champ manquant ou inconnu. Les vues restent écrites en SQL. La connexion se règle
+  encore par les variables `BAROMETRE_*`, pas par l'adresse que donne Supabase.
 
 ### 17. Des tests, et une restructuration vérifiée contre une référence
 
 - **Besoin :** changer l'organisation du code sans changer les résultats.
-- **Choix :** 185 tests sur de petits cas construits, sans les vrais exports ni la base ; une valeur
+- **Choix :** 206 tests sur de petits cas construits, sans les vrais exports ni la base ; une valeur
   attendue n'est jamais modifiée pour faire passer un test. La restructuration des 17 et 18 novembre
   2026 a été vérifiée lot par lot contre une exécution de référence, faite le 17 novembre sur le
   commit `763ab78` puis figée : mêmes CSV, même base et même carte.
