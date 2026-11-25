@@ -1,23 +1,35 @@
-"""La classe commune des tables de la base : une colonne = un attribut, et l'écriture des lignes.
+"""La classe commune des tables de la base, en SQLModel : une colonne = un champ, et l'écriture des lignes.
 
-Une classe de table décrit une table de schema.sql (tests/test_modele.py le vérifie) et sait l'écrire.
-Elle ne contrôle pas les données : ses annotations décrivent les colonnes, sans rien vérifier ; les
-contrôles restent dans le chargement (barometre/chargement/) et dans la base. Seule la demande
-d'écriture est vérifiée, avant toute requête : le mode de conflit, les colonnes à mettre à jour
-(verifier_mises_a_jour) et la colonne des numéros rendus (verifier_numero). Elle n'ouvre jamais de
-connexion et ne valide jamais de transaction : elle écrit dans celle de l'appelant.
+Une classe de table décrit sa table PostgreSQL : type, case vide permise, clés, contraintes et index sont
+déclarés sur ses champs, et barometre/modele/structure.py en tire les instructions qui créent la base. Elle
+ne contrôle pas les valeurs : SQLModel ne valide pas une classe de table, et les contrôles restent dans le
+chargement (barometre/chargement/) et dans la base. Seule la demande est vérifiée, avant toute requête : les
+champs donnés à la création, comme pour une dataclass, le mode de conflit, les colonnes à mettre à jour
+(verifier_mises_a_jour) et la colonne des numéros rendus (verifier_numero). Elle n'ouvre jamais de connexion
+et ne valide jamais de transaction : elle écrit dans celle de l'appelant.
 """
 
-from dataclasses import field, fields
 from typing import ClassVar
 
+from pydantic import ConfigDict
+from sqlalchemy import Column
+from sqlmodel import Field, SQLModel
+
+# Les noms que PostgreSQL donne lui-même aux clés et aux contraintes uniques : la base reste la même qu'avant.
+SQLModel.metadata.naming_convention = {"pk": "%(table_name)s_pkey", "fk": "%(table_name)s_%(column_0_name)s_fkey",
+                                       "uq": "%(table_name)s_%(column_0_N_name)s_key"}
 # Si la ligne existe déjà : la remplacer, la garder, ou faire échouer la requête (None : pas de ON CONFLICT).
 CONFLITS = ("DO UPDATE", "DO NOTHING", None)
 
 
-def genere():
-    """Une colonne que la base remplit (numéro attribué, valeur par défaut) : elle n'est jamais écrite."""
-    return field(default=None, metadata={"genere": True})
+def colonne(type_sql, *contraintes, genere=False, **options):
+    """Un champ décrit par sa colonne PostgreSQL : son type, ses contraintes (clé étrangère, identité, calcul)
+    et ses options (primary_key, nullable, unique, server_default).
+
+    genere : la base remplit la colonne (numéro attribué, valeur par défaut, calcul) ; elle n'est jamais
+    écrite, et elle peut manquer à la création de l'objet.
+    """
+    return Field(default=None if genere else ..., sa_column=Column(type_sql, *contraintes, info={"genere": genere}, **options))
 
 
 def requete_insertion(table, colonnes, conflit, cle=None, mises_a_jour=None):
@@ -48,22 +60,33 @@ def inserer(connexion, table, lignes, conflit="DO NOTHING", cle=None, mises_a_jo
         curseur.executemany(requete, lignes)
 
 
-class Table:
-    """Une table de schema.sql. Chaque sous-classe est une dataclass dont les champs sont les colonnes."""
+class Table(SQLModel):
+    """Une table de la base. Chaque sous-classe, déclarée avec table=True, a un champ par colonne."""
 
-    __slots__ = ()
+    model_config = ConfigDict(arbitrary_types_allowed=True)  # brut et version_publiee sont des Jsonb de psycopg
     TABLE: ClassVar[str]                   # nom complet, comme « territoire.municipalite »
-    CLE: ClassVar[tuple[str, ...]]         # une clé primaire ou unique de schema.sql ; DO UPDATE la vise
+    CLE: ClassVar[tuple[str, ...]]         # une clé primaire ou unique de la table ; DO UPDATE la vise
     CONFLIT: ClassVar[str | None] = "DO UPDATE"   # une ligne déjà en base est mise à jour (voir CONFLITS)
     # Vrai : chaque écriture doit dire quelles colonnes elle met à jour (mises_a_jour), comme pour les acheteurs.
     MISES_A_JOUR_OBLIGATOIRES: ClassVar[bool] = False
     # La colonne dont inserer_et_numeroter rend les valeurs, comme « fournisseur_id ».
     NUMERO: ClassVar[str | None] = None
 
+    def __init__(self, **valeurs):
+        """Comme une dataclass : chaque colonne écrite doit être donnée, et aucun champ inconnu ; sinon TypeError."""
+        champs = type(self).model_fields
+        inconnus = sorted(set(valeurs) - set(champs))
+        manquants = [nom for nom, champ in champs.items() if champ.is_required() and nom not in valeurs]
+        if inconnus or manquants:
+            raise TypeError(f"{type(self).__name__} : " + " ; ".join(
+                texte for texte in (f"champ(s) inconnu(s) : {', '.join(inconnus)}" if inconnus else "",
+                                    f"champ(s) manquant(s) : {', '.join(manquants)}" if manquants else "") if texte))
+        super().__init__(**valeurs)
+
     @classmethod
     def colonnes(cls):
-        """Les colonnes écrites, dans l'ordre de schema.sql : toutes, sauf celles que la base remplit."""
-        return [champ.name for champ in fields(cls) if not champ.metadata.get("genere")]
+        """Les colonnes écrites, dans l'ordre de la table : toutes, sauf celles que la base remplit."""
+        return [c.name for c in cls.__table__.columns if not c.info.get("genere")]
 
     def en_ligne(self):
         """Les valeurs à écrire, colonne par colonne."""
@@ -123,22 +146,22 @@ class Table:
         demandees = list(mises_a_jour)
         if not demandees:
             raise ValueError(f"{cls.TABLE} : mises_a_jour est vide ; donner au moins une colonne.")
-        champs = {champ.name: champ for champ in fields(cls)}
-        for probleme, colonnes in (
-                ("inconnue(s)", [c for c in demandees if c not in champs]),
-                ("remplie(s) par la base", [c for c in demandees if c in champs and champs[c].metadata.get("genere")]),
+        colonnes = {c.name: c for c in cls.__table__.columns}
+        for probleme, noms in (
+                ("inconnue(s)", [c for c in demandees if c not in colonnes]),
+                ("remplie(s) par la base", [c for c in demandees if c in colonnes and colonnes[c].info.get("genere")]),
                 ("de la clé", [c for c in demandees if c in cls.CLE]),
                 ("répétée(s)", list(dict.fromkeys(c for i, c in enumerate(demandees) if c in demandees[:i])))):
-            if colonnes:
-                raise ValueError(f"{cls.TABLE} : colonne(s) {probleme} dans mises_a_jour : {', '.join(colonnes)}.")
+            if noms:
+                raise ValueError(f"{cls.TABLE} : colonne(s) {probleme} dans mises_a_jour : {', '.join(noms)}.")
 
     @classmethod
     def verifier_numero(cls):
         """Avant toute requête : NUMERO nomme une colonne de la classe remplie par la base, sans ON CONFLICT."""
-        champ = next((c for c in fields(cls) if c.name == cls.NUMERO), None)
-        if champ is None or not champ.metadata.get("genere"):
+        colonne_numero = cls.__table__.columns.get(cls.NUMERO) if cls.NUMERO else None
+        if colonne_numero is None or not colonne_numero.info.get("genere"):
             raise ValueError(f"{cls.TABLE} : NUMERO doit nommer une colonne de la classe remplie par la base "
-                             f"(genere()) ; NUMERO vaut {cls.NUMERO!r}.")
+                             f"(genere=True) ; NUMERO vaut {cls.NUMERO!r}.")
         if cls.CONFLIT is not None:
             raise ValueError(f"{cls.TABLE} : les numéros ne sont rendus que sans ON CONFLICT ; avec {cls.CONFLIT}, "
                              "une ligne déjà en base ne rendrait aucun numéro.")

@@ -41,7 +41,7 @@ from barometre.chargement.organismes import charger_organismes, organisme_de  # 
 from barometre.chargement.territoire import charger_territoire, noter_fichier_reference  # noqa: F401
 from barometre.chargement.verification import BilanValidation, lire_csv_de_verification, verifier  # noqa: F401
 from barometre.chemins import (A_REGROUPER_CSV, CONTEXT_SOURCE_CSV, DEMARCHES_CSV, DOSSIER_SEAO,  # noqa: F401
-                               REGROUPEMENTS_CSV, SCHEMA_SQL)
+                               REGROUPEMENTS_CSV, SCHEMA_SQL, VUES_SQL)
 from barometre.configuration import ConfigurationInvalide
 from barometre.contexte.fichier import A_COMPLETER, COLONNES_CONTEXTE, ContexteInvalide, lire_contexte  # noqa: F401
 from barometre.modele.conversions import (CODES, code_de, code_mrc_de, entier, instant, nombre,  # noqa: F401

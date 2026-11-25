@@ -16,7 +16,8 @@ ANCIENNE_VUE_CONTEXTE = DOSSIER_SORTIES / "municipalites_a_enrichir.csv"
 # Les cas que completer_contexte.py n'a pas pu rattacher au répertoire.
 A_VERIFIER_CSV = DOSSIER_SORTIES / "contexte_a_verifier.csv"
 # Ce que lit le chargement, et les entreprises du même nom à vérifier qu'il écrit.
-SCHEMA_SQL = Path("schema.sql")
+SCHEMA_SQL = Path("schema.sql")   # les extensions, les schémas et la recherche, avant les tables
+VUES_SQL = Path("vues.sql")       # les vues, après les tables
 REGROUPEMENTS_CSV = Path("regroupements.csv")
 DEMARCHES_CSV = Path("demarches.csv")
 A_REGROUPER_CSV = DOSSIER_SORTIES / "fournisseurs_a_regrouper.csv"

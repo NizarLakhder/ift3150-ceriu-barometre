@@ -1,16 +1,15 @@
-"""Tests des classes de tables (barometre/modele/) : fidèles à schema.sql, et la même écriture qu'avant.
+"""Tests des classes de tables (barometre/modele/) : chacune décrit sa table, et la même écriture qu'avant.
 
-Aucune connexion : une doublure de connexion note la requête et les valeurs passées à executemany.
+Aucune connexion : une doublure de connexion note la requête et les valeurs passées à executemany. La structure
+que les classes créent est comparée à la base de référence hors des tests (catalogue de PostgreSQL).
 """
 
 import csv
 import json
-import re
 import tempfile
 import typing
 import unittest
 from contextlib import ExitStack
-from dataclasses import fields
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -18,6 +17,8 @@ from types import NoneType, UnionType
 from unittest.mock import MagicMock, patch
 
 from psycopg.types.json import Jsonb
+from sqlalchemy import ARRAY, CHAR, Boolean, Date, DateTime, Enum, Integer, Numeric, SmallInteger, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 
 import charger_base
 from barometre.chargement import organismes as chargement_organismes
@@ -25,10 +26,9 @@ from barometre.modele.analyses import Demarche, FicheClassee
 from barometre.modele.organismes import Acheteur, Organisme
 from barometre.modele.seao import (Attribution, Classification, Contrat, Dossier, Fiche, FicheClassification, FicheFichier,
                                    FichierSource, Fournisseur, IdentifiantFournisseur, Nomenclature, Soumissionnaire)
+from barometre.modele.structure import tables
 from barometre.modele.territoire import FichierReference, IndicateurEau, Mrc, Municipalite, Region
 from tests.test_charger_base import MATAGAMI
-
-RACINE = Path(__file__).resolve().parent.parent
 CLASSES = (FichierReference, Region, Mrc, Municipalite, IndicateurEau, Organisme, Acheteur, FicheClassee, Demarche,
            FichierSource, Nomenclature, Classification, Fournisseur, IdentifiantFournisseur, Dossier, Fiche,
            FicheFichier, FicheClassification, Soumissionnaire, Attribution, Contrat)
@@ -40,53 +40,34 @@ CONFLITS_ATTENDUS = {FichierReference: "DO UPDATE", Region: "DO UPDATE", Mrc: "D
                      IdentifiantFournisseur: None, Dossier: "DO NOTHING", Fiche: "DO NOTHING", FicheFichier: "DO NOTHING",
                      FicheClassification: "DO NOTHING", Soumissionnaire: "DO NOTHING", Attribution: "DO NOTHING",
                      Contrat: "DO NOTHING"}
-TYPES_SQL = {"text": str, "char": str, "varchar": str, "integer": int, "smallint": int, "bigint": int,
-             "numeric": Decimal, "date": date, "timestamptz": datetime, "boolean": bool, "jsonb": Jsonb, "tsvector": str}
-CONTRAINTES = r"\s+(?:NOT|NULL|PRIMARY|UNIQUE|REFERENCES|DEFAULT|CHECK|GENERATED|COLLATE|CONSTRAINT)\b"
+# Le type Python de chaque type de colonne, du plus précis au plus général ; un type énuméré se lit en texte.
+TYPES_SQL = ((Enum, str), (CHAR, str), (Text, str), (SmallInteger, int), (Integer, int), (Numeric, Decimal),
+             (DateTime, datetime), (Date, date), (Boolean, bool), (JSONB, Jsonb), (TSVECTOR, str))
 
 
-def tables_du_schema():
-    """{table : colonnes et clés} lus dans schema.sql : nom, type, case vide permise, identité, défaut."""
-    tables = {}
-    for nom, corps in re.findall(r"CREATE TABLE\s+([\w.]+)\s*\((.*?)\n\);", (RACINE / "schema.sql").read_text(encoding="utf-8"), re.S):
-        colonnes, cles = [], []
-        for ligne in corps.splitlines():
-            ligne = ligne.split("--")[0].strip().rstrip(",")
-            if not ligne or ligne.startswith("("):  # « ( » : suite d'une colonne calculée (GENERATED ... STORED)
-                continue
-            contrainte = re.match(r"(PRIMARY KEY|UNIQUE)\s*\(([^)]*)\)", ligne)
-            if contrainte:
-                cles.append(tuple(c.strip() for c in contrainte.group(2).split(",")))
-                continue
-            if re.match(r"(CHECK|FOREIGN KEY|CONSTRAINT|EXCLUDE)\b", ligne):
-                continue
-            colonne, reste = ligne.split(None, 1)
-            if "PRIMARY KEY" in reste or re.search(r"\bUNIQUE\b", reste):
-                cles.append((colonne,))
-            colonnes.append({"nom": colonne, "type": re.split(CONTRAINTES, reste, maxsplit=1)[0].strip(),
-                             "vide_permis": "NOT NULL" not in reste and "PRIMARY KEY" not in reste,
-                             "identite": "GENERATED" in reste, "defaut": "DEFAULT" in reste,
-                             "numerotee": "IDENTITY" in reste})
-        tables[nom] = {"colonnes": colonnes, "cles": cles}
-    return tables
+def champs(classe):
+    """(nom, annotation, colonne) de chaque champ d'une classe, dans l'ordre de ses champs."""
+    return [(nom, champ.annotation, classe.__table__.columns[nom]) for nom, champ in classe.model_fields.items()]
 
 
-SCHEMA = tables_du_schema()
-# Les types énumérés de schema.sql, comme organismes.type_organisme : leurs valeurs sont des textes.
-ENUMS = set(re.findall(r"CREATE TYPE\s+([\w.]+)\s+AS ENUM", (RACINE / "schema.sql").read_text(encoding="utf-8")))
+def type_de_colonne(colonne):
+    """(type Python de base, liste ou non, case vide permise) d'une colonne de la table."""
+    sorte = colonne.type.item_type if isinstance(colonne.type, ARRAY) else colonne.type
+    base = next(python for sql, python in TYPES_SQL if isinstance(sorte, sql))
+    return base, isinstance(colonne.type, ARRAY), colonne.nullable
 
 
-def type_du_schema(colonne):
-    """(type Python de base, liste ou non, case vide permise) d'une colonne de schema.sql."""
-    nom = colonne["type"].removesuffix("[]")
-    base = str if nom in ENUMS else TYPES_SQL[re.match(r"[a-z]+", nom).group()]
-    return base, colonne["type"].endswith("[]"), colonne["vide_permis"]
+def cles_de(classe):
+    """La clé primaire et les contraintes uniques de la table de la classe, en ensembles de colonnes."""
+    table = classe.__table__
+    return [{c.name for c in table.primary_key.columns}] + [{c.name for c in u.columns} for u in table.constraints
+                                                            if isinstance(u, UniqueConstraint)]
 
 
 def type_annote(annotation):
     """(type de base, liste ou non, case vide permise) de l'annotation d'un champ."""
     vide = False
-    if isinstance(annotation, UnionType):
+    if typing.get_origin(annotation) in (typing.Union, UnionType):
         arguments = [a for a in typing.get_args(annotation) if a is not NoneType]
         vide = len(arguments) < len(typing.get_args(annotation))
         (annotation,) = arguments
@@ -112,23 +93,23 @@ def appels_ecrits(classe, objets):
 
 
 class SchemaTests(unittest.TestCase):
-    """Chaque classe décrit exactement sa table de schema.sql."""
+    """Chaque classe décrit sa table : colonnes, types, cases vides, clés et colonnes remplies par la base."""
 
     def test_chaque_classe_a_les_colonnes_de_sa_table_dans_le_meme_ordre(self):
+        self.assertEqual({classe.__table__.fullname for classe in CLASSES}, {table.fullname for table in tables()})
         for classe in CLASSES:
             with self.subTest(table=classe.TABLE):
-                self.assertIn(classe.TABLE, SCHEMA)
-                self.assertEqual([c.name for c in fields(classe)], [c["nom"] for c in SCHEMA[classe.TABLE]["colonnes"]])
+                self.assertEqual(classe.TABLE, classe.__table__.fullname)
+                self.assertEqual(list(classe.model_fields), [c.name for c in classe.__table__.columns])
 
     def test_les_types_et_les_cases_vides_correspondent_au_schema(self):
         for classe in CLASSES:
-            colonnes = {c["nom"]: c for c in SCHEMA[classe.TABLE]["colonnes"]}
-            for champ in fields(classe):
-                with self.subTest(colonne=f"{classe.TABLE}.{champ.name}"):
-                    base, liste, vide = type_annote(champ.type)
-                    base_sql, liste_sql, vide_sql = type_du_schema(colonnes[champ.name])
+            for nom, annotation, colonne in champs(classe):
+                with self.subTest(colonne=f"{classe.TABLE}.{nom}"):
+                    base, liste, vide = type_annote(annotation)
+                    base_sql, liste_sql, vide_sql = type_de_colonne(colonne)
                     self.assertEqual((base, liste), (base_sql, liste_sql))
-                    if not champ.metadata.get("genere"):  # une colonne générée est vide avant l'écriture
+                    if not colonne.info.get("genere"):  # une colonne générée est vide avant l'écriture
                         self.assertEqual(vide, vide_sql)
 
     def test_la_cle_de_chaque_classe_est_une_cle_primaire_ou_unique_du_schema(self):
@@ -136,28 +117,29 @@ class SchemaTests(unittest.TestCase):
             with self.subTest(table=classe.TABLE):
                 self.assertEqual(classe.CONFLIT, CONFLITS_ATTENDUS[classe])  # le comportement des conflits d'avant
                 if classe.CLE:
-                    self.assertIn(set(classe.CLE), [set(cle) for cle in SCHEMA[classe.TABLE]["cles"]])
+                    self.assertIn(set(classe.CLE), cles_de(classe))
                 else:  # sans clé visée, un conflit ne peut qu'écarter la ligne, ou arrêter l'écriture
                     self.assertIn(classe.CONFLIT, ("DO NOTHING", None))
 
     def test_les_colonnes_generees_par_la_base_sont_marquees_et_jamais_ecrites(self):
         for classe in CLASSES:
-            colonnes = {c["nom"]: c for c in SCHEMA[classe.TABLE]["colonnes"]}
-            generees = {c.name for c in fields(classe) if c.metadata.get("genere")}
+            colonnes = classe.__table__.columns
+            generees = {c.name for c in colonnes if c.info.get("genere")}
             with self.subTest(table=classe.TABLE):
-                self.assertLessEqual({nom for nom, c in colonnes.items() if c["identite"]}, generees)
-                self.assertTrue(all(colonnes[nom]["identite"] or colonnes[nom]["defaut"] for nom in generees))
-                self.assertEqual(classe.colonnes(), [nom for nom in colonnes if nom not in generees])
-        self.assertEqual({c.name for c in fields(FichierReference) if c.metadata.get("genere")},
+                self.assertLessEqual({c.name for c in colonnes if c.identity is not None}, generees)
+                self.assertTrue(all(colonnes[nom].identity is not None or colonnes[nom].server_default is not None
+                                    or colonnes[nom].computed is not None for nom in generees))
+                self.assertEqual(classe.colonnes(), [c.name for c in colonnes if c.name not in generees])
+        self.assertEqual({c.name for c in FichierReference.__table__.columns if c.info.get("genere")},
                          {"fichier_reference_id", "charge_le"})
 
     def test_le_numero_rendu_est_une_colonne_numerotee_par_la_base(self):
         avec_numero = [classe for classe in CLASSES if classe.NUMERO is not None]
         self.assertEqual(avec_numero, [FichierSource, Fournisseur])  # RETURNING seulement pour ces deux tables
         for classe in avec_numero:
-            colonnes = {c["nom"]: c for c in SCHEMA[classe.TABLE]["colonnes"]}
             with self.subTest(table=classe.TABLE):
-                self.assertTrue(colonnes[classe.NUMERO]["numerotee"])  # GENERATED ALWAYS AS IDENTITY
+                identite = classe.__table__.columns[classe.NUMERO].identity
+                self.assertTrue(identite is not None and identite.always)  # GENERATED ALWAYS AS IDENTITY
                 self.assertIsNone(classe.CONFLIT)
 
 
@@ -167,7 +149,7 @@ class TableTests(unittest.TestCase):
     def test_inserer_ecrit_la_requete_et_les_valeurs_attendues(self):
         objets = [municipalite(), municipalite(code_geographique="66102", nom="Kirkland", population=None)]
         ((requete, valeurs),) = appels_ecrits(Municipalite, objets)
-        colonnes = [c.name for c in fields(Municipalite)]
+        colonnes = [c.name for c in Municipalite.__table__.columns]
         parametres = ", ".join("%(" + c + ")s" for c in colonnes)
         mises_a_jour = ", ".join(f"{c} = EXCLUDED.{c}" for c in colonnes if c != "code_geographique")
         self.assertEqual(requete, f"INSERT INTO territoire.municipalite ({', '.join(colonnes)}) VALUES ({parametres}) "
@@ -200,6 +182,17 @@ class TableTests(unittest.TestCase):
         connexion = MagicMock()
         Region.inserer(connexion, [])
         connexion.cursor.assert_not_called()
+
+    def test_un_champ_manquant_ou_inconnu_est_refuse_a_la_creation(self):
+        # Comme avec les dataclasses d'avant : SQLModel, lui, laisserait passer les deux sans rien dire.
+        cas = [("champ manquant", dict(code="05"), "champ(s) manquant(s) : nom"),
+               ("champ inconnu", dict(code="05", nom="Estrie", nomm="x"), "champ(s) inconnu(s) : nomm")]
+        for nom, valeurs, fragment in cas:
+            with self.subTest(cas=nom), self.assertRaises(TypeError) as contexte:
+                Region(**valeurs)
+            self.assertIn(fragment, str(contexte.exception))
+        self.assertIsNone(FichierReference(nom="MUN.csv", description="d", date_fichier=date(2026, 9, 29),
+                                           empreinte_sha256="ab" * 32).fichier_reference_id)  # rempli par la base
 
 
 class TerritoireTests(unittest.TestCase):

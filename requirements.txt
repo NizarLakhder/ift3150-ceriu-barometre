@@ -6,3 +6,6 @@ rapidfuzz
 
 # Base de données PostgreSQL (charger_base.py)
 psycopg[binary]
+
+# Les tables de la base, déclarées en classes (barometre/modele/)
+sqlmodel
