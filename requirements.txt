@@ -9,3 +9,8 @@ psycopg[binary]
 
 # Les tables de la base, déclarées en classes (barometre/modele/)
 sqlmodel
+
+# L'API en lecture seule (api.py), et ses tests
+fastapi
+uvicorn
+httpx
