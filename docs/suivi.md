@@ -22,7 +22,7 @@ title: Suivi du projet
 Cette page documente l'évolution du projet : le travail réalisé, les décisions prises et les
 difficultés rencontrées, semaine après semaine.
 
-Les présentations des deux mises en commun sont disponibles en PDF :
+Les présentations des trois mises en commun sont disponibles en PDF :
 
 <div class="grid cards" markdown>
 
@@ -41,6 +41,14 @@ Les présentations des deux mises en commun sont disponibles en PDF :
     Le modèle de données refait, les choix qui l'ont façonné et la copie de la base en ligne.
 
     [Ouvrir le PDF (13 diapositives)](presentations/mise_en_commun_5_novembre.pdf)
+
+-   [![Première diapositive de la présentation du 26 novembre](presentations/mise_en_commun_26_novembre.png)](presentations/mise_en_commun_26_novembre.pdf)
+
+    **Troisième mise en commun** · 26 novembre 2026
+
+    Du SEAO à l'API : la chaîne des données, étape par étape, et ce qui a été vérifié.
+
+    [Ouvrir le PDF (8 diapositives)](presentations/mise_en_commun_26_novembre.pdf)
 
 </div>
 
@@ -525,4 +533,74 @@ Trois demandes pour la suite :
 - Préparer l'interface autour de la comparaison entre municipalités
 - Poursuivre la documentation du projet
 - Pour les régies, trouver la source complémentaire nécessaire
+</div>
+
+---
+
+## Semaines 12 et 13 (16 au 29 novembre) : SQLModel, une première API et troisième mise en commun
+
+### Objectifs de la période
+- Faire le point sur le code réorganisé avec le superviseur
+- Décrire toute la base de données dans le code
+- Présenter la chaîne complète à la troisième mise en commun
+
+### Rencontre du 20 novembre avec le superviseur
+- Les classes de tables seront refaites avec SQLModel, pour des données plus solides : clés primaires
+  et étrangères déclarées dans le code, et structure de la base de données produite par ce même code
+- La chaîne de traitement s'arrête à la base de données ; la prochaine étape est une API qui la lit,
+  écrite avec FastAPI
+- La troisième mise en commun expliquera le flux des données, étape par étape, en commençant par le
+  back-end
+
+### Travail réalisé
+
+!!! abstract "Avancement"
+    - [x] Les tables de la base de données déclarées avec SQLModel : leur structure n'est plus
+          écrite qu'à un seul endroit, dans le code
+    - [x] Une première API, `api.py`, écrite avec FastAPI, pour consulter la base de données
+    - [x] Toute la chaîne relancée et comparée à la version précédente : les résultats sont les mêmes
+    - [x] Troisième mise en commun, le jeudi 26 novembre : du SEAO à l'API, étape par étape
+          ([présentation en PDF](presentations/mise_en_commun_26_novembre.pdf))
+
+### Décisions et ajustements
+- Après la rencontre du 25 novembre, on a décidé de déclarer chaque champ avec les outils de SQLModel
+- `schema.sql` et `vues.sql` pourront sortir du dépôt une fois leur contenu porté en Python
+- On écrit « base de données » ou « BD », jamais « base » seul, pour éviter toute ambiguïté
+
+---
+
+## Semaine 14 (30 novembre au 6 décembre) : une base de données entièrement décrite par le code
+
+### Objectifs de la période
+- Déclarer les champs des tables à la façon de SQLModel
+- Ne plus dépendre d'aucun fichier SQL
+- Ranger le code pour qu'une autre personne puisse le reprendre
+
+### Travail réalisé
+
+!!! abstract "Avancement"
+    - [x] Les champs des tables déclarés avec les outils de SQLModel
+    - [x] L'état du PGA-Eau de chaque municipalité calculé dans le code, dans le dossier
+          `barometre/requetes/`, plutôt que dans une vue de la base de données
+    - [x] Toute la structure de la base de données créée par le code : `schema.sql` et `vues.sql`
+          ne sont plus nécessaires
+    - [x] La carte et son programme retirés du dépôt : l'état de chaque municipalité se consulte par
+          l'API
+    - [x] Le code du chargement rangé dans `barometre/chargement/`
+    - [x] Une vérification complète de la version finale : mêmes données et mêmes réponses de l'API
+          qu'avant ces changements
+
+### Décisions et ajustements
+- On se concentre sur le back-end : le chargement, la base de données, les calculs et l'API
+- Les différences avec la référence sont voulues et annoncées d'avance : les cinq vues et la carte
+  n'existent plus ; tout le reste est identique
+
+### Prochaines étapes
+
+<div class="a-confirmer" markdown>
+
+*À discuter à la rencontre du 4 décembre :*
+
+- La remise du projet au CERIU
+- La présentation et le rapport final, du 7 au 14 décembre
 </div>

@@ -66,7 +66,8 @@ du projet.
 - Écrire un code simple et commenté. Il n'utilisait d'abord que la bibliothèque standard de Python.
   En octobre, avec l'accord du superviseur, deux bibliothèques s'y sont ajoutées, parce qu'elles
   évitaient de réécrire ce qui existe déjà : `rapidfuzz`, pour comparer des noms malgré les fautes,
-  et `psycopg`, pour écrire dans PostgreSQL.
+  et `psycopg`, pour écrire dans PostgreSQL. En novembre, `sqlmodel` et `fastapi` ont suivi, pour
+  déclarer les tables dans le code et pour l'API.
 
 ## 2. Réalisation
 
@@ -89,10 +90,12 @@ du projet.
 - **Une base PostgreSQL**, remplie par `charger_base.py`. Elle range les données en quatre groupes,
   le territoire, les organismes, les fiches du SEAO et les analyses, soit 21 tables. Elle cumule
   plusieurs exports sans compter deux fois un même dossier, et garde la dernière version de chaque
-  contrat.
+  contrat. Ses tables sont déclarées dans le code, avec SQLModel, qui en crée toute la structure.
+- **Une API en lecture seule**, `api.py`, écrite avec FastAPI : elle donne l'état de chaque
+  municipalité et ses démarches, à partir de la base de données.
 - **Une table des démarches**, tenue à la main dans `demarches.csv` : les 33 dossiers repérés, chacun
   classé après lecture (élaboration d'un PGA-Eau, étape, plan d'intervention, plan de gestion des
-  actifs, démarche voisine ou outil). Une vue en tire l'état de chaque municipalité du répertoire :
+  actifs, démarche voisine ou outil). Le code en tire l'état de chaque municipalité du répertoire :
   10 ont un PGA-Eau repéré dans le SEAO, 16 une démarche liée, et 1 255 n'ont aucune trace dans les
   exports chargés. Elle ne dit jamais « pas de plan », puisqu'une partie des mandats ne passe pas par
   le SEAO.
@@ -105,11 +108,14 @@ du projet.
 
 Ce qui a pu être vérifié à ce stade :
 
-- 77 tests automatisés vérifient les comportements délicats du code, comme l'identification des
+- 218 tests automatisés vérifient les comportements délicats du code, comme l'identification des
   fournisseurs, la protection des saisies manuelles, le départage des homonymes et la tolérance aux
   fautes de frappe;
 - les programmes donnent exactement les mêmes résultats d'une exécution à l'autre, et chaque
   correction a été vérifiée en comparant les sorties avant et après;
+- après chaque réorganisation du code, toute la chaîne a été relancée et comparée à une exécution
+  de référence : mêmes fichiers produits, mêmes données, mêmes calculs et mêmes réponses de l'API.
+  Les seules différences sont voulues : les vues et la carte, retirées;
 - des fiches représentatives ont été examinées directement dans le JSON et sur les avis publiés;
 - la tolérance aux fautes a été mise à l'épreuve : sur 36 907 fautes introduites exprès dans les noms
   officiels, 83 % sont retrouvées, et aucune ne mène à une mauvaise municipalité;

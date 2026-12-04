@@ -94,7 +94,9 @@ Le code se trouve à la racine du dépôt : `analyser_seao.py` lit les exports d
 `completer_contexte.py` y ajoute le contexte municipal, et `charger_base.py` range le tout dans une
 base PostgreSQL. Au départ, il n'utilisait que la bibliothèque standard de Python. Depuis octobre,
 avec l'accord du superviseur, il s'appuie aussi sur deux bibliothèques : `rapidfuzz`, pour
-reconnaître un nom malgré une faute de frappe, et `psycopg`, pour écrire dans la base.
+reconnaître un nom malgré une faute de frappe, et `psycopg`, pour écrire dans la base. Depuis
+novembre, `sqlmodel` déclare les tables de la base de données dans le code, et `fastapi` sert une
+API en lecture seule, `api.py`, qui lit la base de données chargée.
 
 ### Validation et Évaluation
 
@@ -122,5 +124,7 @@ Les seuils de réussite chiffrés restent à préciser avec le superviseur.
 | Ouverture de projet            | 4 septembre   | 15 septembre  | Proposition de projet               | ✅ Terminé  |
 | Études préliminaires           | 16 septembre  | 2 octobre     | Diagnostic des données, prototype, rapport au CERIU | ✅ Terminé  |
 | Première mise en commun        | 2 octobre     | 2 octobre     | Présentation                        | ✅ Terminé  |
-| Réalisation                    | 5 octobre     | À préciser    | Contexte municipal complet, base de données PostgreSQL, table des démarches | 🔄 En cours |
+| Réalisation                    | 5 octobre     | À préciser    | Contexte municipal complet, base de données PostgreSQL, table des démarches, API en lecture seule | 🔄 En cours |
+| Deuxième mise en commun        | 5 novembre    | 5 novembre    | Présentation                        | ✅ Terminé  |
+| Troisième mise en commun       | 26 novembre   | 26 novembre   | Présentation                        | ✅ Terminé  |
 | Présentation + Rapport         | 7 décembre    | 14 décembre   | Présentation + Rapport              | ⏳ À venir  |
