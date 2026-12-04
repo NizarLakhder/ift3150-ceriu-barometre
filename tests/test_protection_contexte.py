@@ -93,10 +93,12 @@ class Dossier(unittest.TestCase):
         dossier = tempfile.TemporaryDirectory()
         self.addCleanup(dossier.cleanup)
         self.dossier = Path(dossier.name)
-        self.contexte = self.dossier / "contexte_municipalites.csv"
+        # Le fichier de contexte est rangé dans donnees/, comme dans barometre/chemins.py.
+        self.contexte = self.dossier / "donnees" / "contexte_municipalites.csv"
         self.sorties = self.dossier / "sorties"
 
     def ecrire(self, octets):
+        self.contexte.parent.mkdir(exist_ok=True)
         self.contexte.write_bytes(octets)
         return octets
 
@@ -207,7 +209,8 @@ class ReecritureTests(Dossier):
         self.sorties.mkdir()
         self.bak = self.sorties / "contexte_municipalites.csv.bak"
         self.bak.write_bytes(b"sauvegarde precedente")
-        self.etrangers = {self.dossier / "contexte_municipalites.csv.etranger.tmp": b"temporaire d'un autre",
+        temporaire = self.contexte.parent / "contexte_municipalites.csv.etranger.tmp"
+        self.etrangers = {temporaire: b"temporaire d'un autre",
                           self.sorties / "contexte_municipalites.csv.bak.etranger.tmp": b"autre"}
         for chemin, octets in self.etrangers.items():
             chemin.write_bytes(octets)

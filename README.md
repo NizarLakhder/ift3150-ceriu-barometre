@@ -44,10 +44,10 @@ Les programmes ne téléchargent rien : les fichiers se déposent à la main.
   et la
   [Stratégie québécoise d'économie d'eau potable 2019-2025](https://www.donneesquebec.ca/recherche/dataset/sqeep-2019-2025).
   Le tableau ci-dessous dit lesquels prendre.
-- **Les fichiers tenus à la main**, versionnés : `contexte_municipalites.csv` (le contexte de chaque
-  organisme acheteur), `regroupements.csv` (les regroupements de municipalités, avec leur source
-  officielle), `demarches.csv` (les dossiers classés à la main) et `config/regles_reperage.toml`
-  (les mots et les motifs des règles de repérage). La section 3 du
+- **Les fichiers tenus à la main**, versionnés : dans `donnees/`, `contexte_municipalites.csv` (le
+  contexte de chaque organisme acheteur), `regroupements.csv` (les regroupements de municipalités,
+  avec leur source officielle) et `demarches.csv` (les dossiers classés à la main) ; dans `config/`,
+  `regles_reperage.toml` (les mots et les motifs des règles de repérage). La section 3 du
   [guide](notes/lancer_le_projet.md) dit comment les modifier.
 
 | Fichier | Ressource à prendre | Rôle | `completer_contexte.py` | `charger_base.py` |
@@ -230,9 +230,8 @@ ift3150-ceriu-barometre/
 │                                utilitaires.py, les petites fonctions partagées : texte, dates,
 │                                montants, CSV
 ├── config/                      regles_reperage.toml, les règles de repérage, commentées
-├── contexte_municipalites.csv   les fichiers tenus à la main
-├── regroupements.csv
-├── demarches.csv
+├── donnees/                     les fichiers tenus à la main : contexte_municipalites.csv,
+│                                regroupements.csv et demarches.csv
 ├── tests/                       les tests
 ├── notes/                       le guide détaillé et les décisions
 ├── docs/                        le site de suivi, construit avec zensical.toml et publié par

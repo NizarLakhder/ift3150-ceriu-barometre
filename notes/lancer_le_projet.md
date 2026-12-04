@@ -70,10 +70,11 @@ Les programmes signalent ces cas ; une personne les tranche.
 - **Un organisme à rattacher.** `sorties/contexte_a_verifier.csv` liste les cas que
   `completer_contexte.py` n'a pas pu rattacher au répertoire (`a_traiter` vaut « oui »). Pour en
   régler un, écrire son code géographique dans la colonne `code_geographique` de
-  `contexte_municipalites.csv`, puis relancer la chaîne : `completer_contexte.py` remplit le reste.
+  `donnees/contexte_municipalites.csv`, puis relancer la chaîne : `completer_contexte.py` remplit le
+  reste.
 - **Un dossier à classer.** À la fin du chargement, la ligne « Dossiers liés à la gestion des actifs
   en eau, à classer dans demarches.csv » donne leurs numéros. Pour chacun, ajouter une ligne à
-  `demarches.csv`, puis relancer `charger_base.py` : le fichier est relu en entier à chaque
+  `donnees/demarches.csv`, puis relancer `charger_base.py` : le fichier est relu en entier à chaque
   chargement. Colonnes : `organisme` (le nom exact du fichier de contexte), `plan`
   (`PGA-Eau`), `classement` (élaboration, étape, plan d'intervention, plan de gestion des actifs,
   démarche voisine ou outil), `etat` (mandat attribué, appel d'offres en cours, appel d'offres
@@ -84,8 +85,8 @@ Les programmes signalent ces cas ; une personne les tranche.
 - **Des fournisseurs à regrouper.** `sorties/fournisseurs_a_regrouper.csv` propose des entreprises
   du même nom, dont une seule a un NEQ. C'est une liste à relire : aucun programme ne l'applique
   encore.
-- **Un regroupement de municipalités.** Ajouter une ligne à `regroupements.csv`, avec sa source
-  officielle.
+- **Un regroupement de municipalités.** Ajouter une ligne à `donnees/regroupements.csv`, avec
+  sa source officielle.
 - **Une règle de repérage.** Suivre l'en-tête de `config/regles_reperage.toml` : un exemple et un
   contre-exemple dans les tests, les tests, puis toute la chaîne. Le chargement reclasse toutes les
   fiches à chaque passage.

@@ -5,19 +5,20 @@ from pathlib import Path
 
 
 DOSSIER_SEAO = Path("donnees_seao")
+DOSSIER_DONNEES = Path("donnees")        # les fichiers tenus à la main
 DOSSIER_SORTIES = Path("sorties")
 
 
 # L'export lu sans argument, et le fichier de contexte, tenu à la main.
 JSON_FILE = DOSSIER_SEAO / "hebdo_20260907_20260913.json"
-CONTEXT_SOURCE_CSV = Path("contexte_municipalites.csv")
+CONTEXT_SOURCE_CSV = DOSSIER_DONNEES / "contexte_municipalites.csv"
 # Ancienne vue, lue une seule fois pour créer le fichier de contexte (voir load_context_source).
 ANCIENNE_VUE_CONTEXTE = DOSSIER_SORTIES / "municipalites_a_enrichir.csv"
 # Les cas que completer_contexte.py n'a pas pu rattacher au répertoire.
 A_VERIFIER_CSV = DOSSIER_SORTIES / "contexte_a_verifier.csv"
 # Ce que lit le chargement, et les entreprises du même nom à vérifier qu'il écrit.
-REGROUPEMENTS_CSV = Path("regroupements.csv")
-DEMARCHES_CSV = Path("demarches.csv")
+REGROUPEMENTS_CSV = DOSSIER_DONNEES / "regroupements.csv"
+DEMARCHES_CSV = DOSSIER_DONNEES / "demarches.csv"
 A_REGROUPER_CSV = DOSSIER_SORTIES / "fournisseurs_a_regrouper.csv"
 
 

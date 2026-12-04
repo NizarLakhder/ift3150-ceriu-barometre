@@ -34,6 +34,9 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 - **Justification, notée à l'époque :** « Les mêmes fichiers donnent toujours les mêmes résultats, et
   la date de chaque fichier utilisé est inscrite dans le contexte » (README du 30 septembre 2026).
 - **Limites :** chaque mise à jour demande de télécharger et de déposer les fichiers à la main.
+- **Rangement :** depuis le 4 décembre 2026, les trois fichiers tenus à la main
+  (`contexte_municipalites.csv`, `regroupements.csv` et `demarches.csv`) sont rangés dans
+  `donnees/`, plutôt qu'à la racine, pour qu'on voie d'un coup d'œil ce qui se met à jour à la main.
 
 ## La base de données
 
