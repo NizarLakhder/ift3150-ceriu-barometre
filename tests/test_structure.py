@@ -1,44 +1,91 @@
-"""Tests de la structure de la base : les instructions tirées des classes, schema.sql, vues.sql et leur ordre.
+"""Tests de la structure de la BD : les instructions tirées du code et leur ordre.
 
 Commande : python -B -m unittest -v tests.test_structure
 
-Aucune connexion. Que la structure créée soit identique à celle de la base de référence se vérifie hors des
+Aucune connexion. Que la structure créée soit identique à celle de la BD de référence se vérifie hors des
 tests, dans le catalogue de PostgreSQL.
 """
 
 import re
 import unittest
-from pathlib import Path
 from unittest.mock import MagicMock, call, patch
 
 from barometre.chargement import base_de_donnees
 from barometre.modele.structure import TYPES, instructions, tables
 
-RACINE = Path(__file__).resolve().parent.parent
 INDEX = {"fiche_acheteur", "fiche_tags", "fiche_titre_recherche", "fiche_fichier_fichier", "identifiant_fournisseur_entreprise",
          "attribution_fournisseur", "soumissionnaire_fournisseur", "municipalite_nom_proche", "organisme_nom_proche"}
+# Ce qui doit exister avant les types et les tables, mot pour mot ce que créait l'ancien schema.sql, dans son ordre.
+AVANT_LES_TABLES = [
+    "CREATE EXTENSION IF NOT EXISTS unaccent",
+    "CREATE EXTENSION IF NOT EXISTS pg_trgm",
+    "CREATE SCHEMA territoire",
+    "CREATE SCHEMA organismes",
+    "CREATE SCHEMA seao",
+    "CREATE SCHEMA analyses",
+    "CREATE TEXT SEARCH CONFIGURATION analyses.fr_sans_accents (COPY = pg_catalog.french)",
+    "ALTER TEXT SEARCH CONFIGURATION analyses.fr_sans_accents ALTER MAPPING FOR hword, hword_part, word "
+    "WITH unaccent, french_stem",
+]
+# La sorte d'une instruction, et le nom de l'objet qu'elle crée ou modifie.
+SORTE = re.compile(r"(CREATE EXTENSION IF NOT EXISTS|CREATE SCHEMA|CREATE TEXT SEARCH CONFIGURATION|"
+                   r"ALTER TEXT SEARCH CONFIGURATION|CREATE TYPE|CREATE TABLE|CREATE INDEX) (\S+)")
+
+
+def besoins(instruction):
+    """Le nom que l'instruction crée, et ce qui doit déjà exister pour qu'elle passe : le schéma de l'objet, les
+    tables qu'il référence, les types énumérés qu'il utilise, la configuration de recherche (avec ses
+    correspondances), l'extension d'un dictionnaire ou d'une classe d'opérateurs, et la table d'un index."""
+    sorte, nom = SORTE.match(instruction).groups()
+    requis = {nom.split(".")[0]} if "." in nom else set()
+    requis |= set(re.findall(r"REFERENCES (\S+) \(", instruction))
+    requis |= {f"{t.schema}.{t.name}" for t in TYPES if re.search(rf" {re.escape(t.schema)}\.{t.name}\b", instruction)}
+    for configuration in re.findall(r"'(\S+)'::regconfig", instruction):
+        requis |= {configuration, f"{configuration} (correspondances)"}
+    if sorte == "ALTER TEXT SEARCH CONFIGURATION":
+        requis.add(nom)
+        nom = f"{nom} (correspondances)"
+    # Les objets des extensions : le dictionnaire unaccent et la classe d'opérateurs gin_trgm_ops de pg_trgm.
+    if re.search(r"\bWITH unaccent\b", instruction):
+        requis.add("unaccent")
+    if "gin_trgm_ops" in instruction:
+        requis.add("pg_trgm")
+    if sorte == "CREATE INDEX":
+        requis.add(re.search(r" ON (\S+)", instruction).group(1))
+    return nom, requis - {nom}
 
 
 class InstructionsTests(unittest.TestCase):
-    """Les instructions tirées des classes : types énumérés, puis tables, puis index."""
+    """Les instructions tirées du code : extensions, schémas, recherche, types énumérés, tables, puis index."""
 
     def setUp(self):
         self.sql = instructions()
 
-    def test_les_types_puis_les_tables_puis_les_index(self):
-        sortes = [re.match(r"CREATE (TYPE|TABLE|INDEX)", s).group(1) for s in self.sql]
-        self.assertEqual(sortes, ["TYPE"] * 14 + ["TABLE"] * 21 + ["INDEX"] * 9)
+    def test_les_sortes_d_instructions_dans_l_ordre(self):
+        sortes = [SORTE.match(s).group(1) for s in self.sql]
+        self.assertEqual(sortes, ["CREATE EXTENSION IF NOT EXISTS"] * 2 + ["CREATE SCHEMA"] * 4
+                         + ["CREATE TEXT SEARCH CONFIGURATION", "ALTER TEXT SEARCH CONFIGURATION"]
+                         + ["CREATE TYPE"] * 14 + ["CREATE TABLE"] * 21 + ["CREATE INDEX"] * 9)
         self.assertEqual(len(TYPES), 14)
         self.assertEqual({re.search(r"CREATE TABLE (\S+)", s).group(1) for s in self.sql if s.startswith("CREATE TABLE")},
                          {t.fullname for t in tables()})
         self.assertEqual({re.search(r"CREATE INDEX (\S+)", s).group(1) for s in self.sql if s.startswith("CREATE INDEX")}, INDEX)
 
-    def test_une_table_vient_apres_celles_qu_elle_reference(self):
-        creees = []
-        for instruction in (s for s in self.sql if s.startswith("CREATE TABLE")):
-            for reference in re.findall(r"REFERENCES (\S+) \(", instruction):
-                self.assertIn(reference, creees + [re.search(r"CREATE TABLE (\S+)", instruction).group(1)])
-            creees.append(re.search(r"CREATE TABLE (\S+)", instruction).group(1))
+    def test_extensions_schemas_et_recherche_comme_l_ancien_schema_sql(self):
+        self.assertEqual(self.sql[:8], AVANT_LES_TABLES)
+
+    def test_chaque_objet_vient_apres_ce_dont_il_a_besoin(self):
+        crees, vus = set(), set()
+        for instruction in self.sql:
+            nom, requis = besoins(instruction)
+            self.assertEqual(requis - crees, set(), f"{nom} est créé avant ce dont il a besoin")
+            crees.add(nom)
+            vus |= {(nom, r) for r in requis}
+        # Le test lit bien chaque sorte de dépendance.
+        self.assertLessEqual({("analyses.fr_sans_accents", "analyses"), ("analyses.fr_sans_accents (correspondances)", "unaccent"),
+                              ("seao.fiche", "analyses.fr_sans_accents (correspondances)"), ("seao.fiche", "seao.tag"),
+                              ("seao.fiche", "organismes.acheteur"), ("seao.contrat", "seao.attribution"),
+                              ("municipalite_nom_proche", "pg_trgm"), ("municipalite_nom_proche", "territoire.municipalite")}, vus)
 
     def test_les_valeurs_d_un_type_enumere_gardent_leur_ordre(self):
         self.assertIn("CREATE TYPE analyses.etat_demarche AS ENUM ('mandat_attribue', 'appel_offres_en_cours', "
@@ -61,25 +108,8 @@ class InstructionsTests(unittest.TestCase):
         self.assertIn("CREATE INDEX municipalite_nom_proche ON territoire.municipalite USING gin (nom gin_trgm_ops)", self.sql)
 
 
-class FichiersSqlTests(unittest.TestCase):
-    """schema.sql ne crée plus que ce qui précède les tables ; vues.sql, les cinq vues."""
-
-    def test_schema_sql_ne_declare_plus_ni_table_ni_type_ni_index(self):
-        schema = (RACINE / "schema.sql").read_text(encoding="utf-8")
-        for mot in ("CREATE TABLE", "CREATE TYPE", "CREATE INDEX", "CREATE VIEW"):
-            self.assertNotIn(mot, schema)
-        self.assertEqual(re.findall(r"CREATE SCHEMA (\w+);", schema), ["territoire", "organismes", "seao", "analyses"])
-        self.assertIn("CREATE TEXT SEARCH CONFIGURATION analyses.fr_sans_accents", schema)
-
-    def test_vues_sql_cree_les_cinq_vues(self):
-        vues = (RACINE / "vues.sql").read_text(encoding="utf-8")
-        self.assertEqual(re.findall(r"CREATE VIEW (\S+) AS", vues), ["analyses.derniere_fiche", "analyses.contrat_courant",
-                                                                     "analyses.fiche_municipale", "analyses.contenu_fichier",
-                                                                     "analyses.etat_pga_eau"])
-
-
 class PreparerSchemasTests(unittest.TestCase):
-    """preparer_schemas : schema.sql, puis les instructions des classes, puis vues.sql, sans jamais valider."""
+    """preparer_schemas : les instructions du code, sans jamais valider."""
 
     def connexion(self, schemas_presents):
         connexion = MagicMock()
@@ -87,11 +117,9 @@ class PreparerSchemasTests(unittest.TestCase):
         return connexion
 
     def test_une_base_vide_recoit_tout_dans_l_ordre(self):
-        attendus = ([call("SELECT to_regnamespace('seao')"), call((RACINE / "schema.sql").read_text(encoding="utf-8"))]
-                    + [call(s) for s in instructions()] + [call((RACINE / "vues.sql").read_text(encoding="utf-8"))])
+        attendus = [call("SELECT to_regnamespace('seao')")] + [call(s) for s in instructions()]
         connexion = self.connexion(schemas_presents=False)
-        with patch.object(base_de_donnees, "SCHEMA_SQL", RACINE / "schema.sql"), \
-                patch.object(base_de_donnees, "VUES_SQL", RACINE / "vues.sql"), patch("builtins.print"):
+        with patch("builtins.print"):
             base_de_donnees.preparer_schemas(connexion, reinitialiser=False)
         self.assertEqual(connexion.execute.call_args_list, attendus)
         connexion.commit.assert_not_called()

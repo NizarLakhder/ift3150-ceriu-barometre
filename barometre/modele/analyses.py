@@ -2,16 +2,17 @@
 
 Le chargement (barometre/chargement/analyses.py) calcule les valeurs (règles de repérage, codes
 permis, dossiers et fournisseurs) et garde ses contrôles ; ces classes décrivent les lignes et les écrivent.
-Les vues de consultation sont dans vues.sql.
+Les calculs faits à la lecture de la BD (l'état du PGA-Eau, le contrat courant) sont dans barometre/requetes/.
 """
 
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Identity, Integer, Numeric, Text, text
+from sqlalchemy import DateTime, Identity, Numeric, Text, text
 from sqlalchemy.dialects.postgresql import ENUM
+from sqlmodel import Field
 
-from barometre.modele.table import Table, colonne
+from barometre.modele.table import Table, genere
 
 # La nature d'une transaction selon les règles d'analyser_seao.py.
 NATURE_TRANSACTION = ENUM("achat", "subvention_ou_contribution", "vente_immeuble", "partenariat",
@@ -39,13 +40,13 @@ class FicheClassee(Table, table=True):
     TABLE = "analyses.fiche_classee"
     CLE = ("fiche_id",)  # une fiche reclassée remplace son classement
 
-    fiche_id: int = colonne(Integer, ForeignKey("seao.fiche.fiche_id", ondelete="CASCADE"), primary_key=True)  # la fiche classée
-    nature_transaction: str = colonne(NATURE_TRANSACTION, nullable=False)  # achat, subvention ou contribution, vente d'immeuble, partenariat
-    lie_eau: bool = colonne(Boolean, nullable=False)                       # la fiche parle d'eau : un filet large
-    pga_eau: bool = colonne(Boolean, nullable=False)                       # le titre annonce un PGA-Eau
-    gestion_actifs_eau: str | None = colonne(FAMILLE_ACTIFS_EAU)           # la famille du repérage large, ou vide
-    version_regles: str = colonne(Text, nullable=False)                    # empreinte des règles : analyser_seao.py, le TOML et barometre/
-    calcule_le: datetime = colonne(DateTime(timezone=True), nullable=False, server_default=text("now()"))  # moment du calcul : écrit par le programme, même si la base a une valeur par défaut
+    fiche_id: int = Field(foreign_key="seao.fiche.fiche_id", ondelete="CASCADE", primary_key=True)  # la fiche classée
+    nature_transaction: str = Field(sa_type=NATURE_TRANSACTION)    # achat, subvention ou contribution, vente d'immeuble, partenariat
+    lie_eau: bool                                                  # la fiche parle d'eau : un filet large
+    pga_eau: bool                                                  # le titre annonce un PGA-Eau
+    gestion_actifs_eau: str | None = Field(sa_type=FAMILLE_ACTIFS_EAU)  # la famille du repérage large, ou vide
+    version_regles: str = Field(sa_type=Text)                      # empreinte des règles : analyser_seao.py, le TOML et barometre/
+    calcule_le: datetime = Field(sa_type=DateTime(timezone=True), sa_column_kwargs={"server_default": text("now()")})  # moment du calcul : écrit par le programme, même si la base a une valeur par défaut
 
 
 class Demarche(Table, table=True):
@@ -59,16 +60,17 @@ class Demarche(Table, table=True):
     CLE = ()
     CONFLIT = "DO NOTHING"  # comme avant : une ligne en conflit (dossier déjà présent) est écartée sans message
 
-    demarche_id: int | None = colonne(Integer, Identity(always=True), primary_key=True, genere=True)  # numéro attribué par la base
-    organisme_id: int = colonne(Integer, ForeignKey("organismes.organisme.organisme_id"), nullable=False)  # l'organisme qui mène la démarche
-    plan: str = colonne(PLAN, nullable=False)                         # le plan visé : pga_eau
-    classement: str = colonne(CLASSEMENT_DEMARCHE, nullable=False)    # ce que le dossier montre de la démarche : elaboration, etape...
-    etat: str = colonne(ETAT_DEMARCHE, nullable=False)                # où en est la démarche : mandat_attribue, appel_offres_en_cours...
-    date_attribution: date | None = colonne(Date)                     # date d'attribution du mandat, recopiée de l'avis
-    date_publication: date | None = colonne(Date)                     # date de publication de l'avis
-    montant: Decimal | None = colonne(Numeric(14, 2))                 # montant attribué, recopié de l'avis
-    dossier_id: int | None = colonne(Integer, ForeignKey("seao.dossier.dossier_id"), unique=True)  # le dossier du SEAO ; vide pour une autre source
-    fournisseur_id: int | None = colonne(Integer, ForeignKey("seao.fournisseur.fournisseur_id"))   # le fournisseur retenu, retrouvé dans les attributions du dossier
-    lien: str | None = colonne(Text)                                  # lien vers la source
-    source: str = colonne(Text, nullable=False)                       # d'où vient l'information : « SEAO » pour l'instant
-    notes: str | None = colonne(Text)                                 # remarques sur le classement
+    demarche_id: int | None = Field(default=None, primary_key=True, sa_column_args=[Identity(always=True)],
+                                    sa_column_kwargs=genere())  # numéro attribué par la base
+    organisme_id: int = Field(foreign_key="organismes.organisme.organisme_id")  # l'organisme qui mène la démarche
+    plan: str = Field(sa_type=PLAN)                                   # le plan visé : pga_eau
+    classement: str = Field(sa_type=CLASSEMENT_DEMARCHE)              # ce que le dossier montre de la démarche : elaboration, etape...
+    etat: str = Field(sa_type=ETAT_DEMARCHE)                          # où en est la démarche : mandat_attribue, appel_offres_en_cours...
+    date_attribution: date | None                                     # date d'attribution du mandat, recopiée de l'avis
+    date_publication: date | None                                     # date de publication de l'avis
+    montant: Decimal | None = Field(sa_type=Numeric(14, 2))           # montant attribué, recopié de l'avis
+    dossier_id: int | None = Field(foreign_key="seao.dossier.dossier_id", unique=True)  # le dossier du SEAO ; vide pour une autre source
+    fournisseur_id: int | None = Field(foreign_key="seao.fournisseur.fournisseur_id")  # le fournisseur retenu, retrouvé dans les attributions du dossier
+    lien: str | None = Field(sa_type=Text)                            # lien vers la source
+    source: str = Field(sa_type=Text)                                 # d'où vient l'information : « SEAO » pour l'instant
+    notes: str | None = Field(sa_type=Text)                           # remarques sur le classement

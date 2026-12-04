@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 
 import charger_base
 from barometre.chargement import organismes as chargement_organismes
+from barometre.chargement.territoire import mrc_depuis_repertoire, municipalite_depuis_repertoire
 from barometre.modele.analyses import Demarche, FicheClassee
 from barometre.modele.organismes import Acheteur, Organisme
 from barometre.modele.seao import (Attribution, Classification, Contrat, Dossier, Fiche, FicheClassification, FicheFichier,
@@ -196,26 +197,26 @@ class TableTests(unittest.TestCase):
 
 
 class TerritoireTests(unittest.TestCase):
-    """La lecture d'une ligne du répertoire du MAMH, comme le faisait charger_territoire."""
+    """La lecture d'une ligne du répertoire du MAMH, dans barometre/chargement/territoire.py."""
 
     def test_une_municipalite_lue_dans_le_repertoire(self):
         ligne = {"mcode": " 66097 ", "munnom": " Pointe-Claire ", "mdes": "Ville", "mpopul": "31380", "msuperf": "34.5",
                  "msupft": "18.9", "mcodpos": "H9R 4S9", "mdatcons": "1911-03-14", "regadm": "Montréal (06)", "mrc": "",
                  "mcm": "Communauté métropolitaine de Montréal (663)"}
         anciens = {"66097": (["66102"], ["Ancienne municipalité"])}
-        self.assertEqual(Municipalite.depuis_repertoire(ligne, anciens).en_ligne(), {
+        self.assertEqual(municipalite_depuis_repertoire(ligne, anciens).en_ligne(), {
             "code_geographique": "66097", "nom": "Pointe-Claire", "designation": "Ville", "population": 31380,
             "superficie_km2": Decimal("34.5"), "superficie_terrestre_km2": Decimal("18.9"), "code_postal": "H9R 4S9",
             "date_constitution": date(1911, 3, 14), "region_code": "06", "mrc_code": None, "communaute_code": "CM663",
             "anciens_codes": ["66102"], "anciens_noms": ["Ancienne municipalité"]})
-        vide = Municipalite.depuis_repertoire({**ligne, "mpopul": "À compléter", "mdatcons": "", "msupft": "NULL"}, {})
+        vide = municipalite_depuis_repertoire({**ligne, "mpopul": "À compléter", "mdatcons": "", "msupft": "NULL"}, {})
         self.assertEqual((vide.population, vide.date_constitution, vide.superficie_terrestre_km2, vide.anciens_codes),
                          (None, None, None, []))
 
     def test_une_mrc_lue_dans_le_repertoire(self):
         ligne = {"mrccod": " AR190 ", "mrcnom": " Bellechasse ", "mrcdescdesi": "MRC ", "mrcpopul": "38000",
                  "msupf": "1765.32", "mrccodp": "", "mrcregion": "Chaudière-Appalaches (12)"}
-        self.assertEqual(Mrc.depuis_repertoire(ligne).en_ligne(), {
+        self.assertEqual(mrc_depuis_repertoire(ligne).en_ligne(), {
             "code": "AR190", "nom": "Bellechasse", "designation": "MRC", "population": 38000,
             "superficie_km2": Decimal("1765.32"), "code_postal": None, "region_code": "12"})
 

@@ -1,15 +1,14 @@
 """Les deux tables des organismes : qui achète, et à quel territoire il correspond.
 
-Le chargement (barometre/chargement/organismes.py) lit le contexte et garde ses contrôles ;
-type_organisme décide du type d'un organisme d'après le répertoire ; ces classes décrivent les lignes
-et les écrivent.
+Le chargement (barometre/chargement/organismes.py) lit le contexte, décide du type de chaque organisme
+d'après le répertoire et garde ses contrôles ; ces classes décrivent les lignes et les écrivent.
 """
 
-from sqlalchemy import CHAR, CheckConstraint, ForeignKey, Identity, Index, Integer, Text
+from sqlalchemy import CHAR, CheckConstraint, Identity, Index, Text
 from sqlalchemy.dialects.postgresql import ENUM
+from sqlmodel import Field
 
-from barometre.modele.conversions import texte
-from barometre.modele.table import Table, colonne
+from barometre.modele.table import Table, genere
 
 # Municipalité, MRC ou communauté métropolitaine, ou organisme non municipal (régie, société de transport,
 # office d'habitation...).
@@ -31,14 +30,15 @@ class Organisme(Table, table=True):
     TABLE = "organismes.organisme"
     CLE = ("nom",)
 
-    organisme_id: int | None = colonne(Integer, Identity(always=True), primary_key=True, genere=True)  # numéro attribué par la base, gardé d'un chargement à l'autre
-    nom: str = colonne(Text, nullable=False, unique=True)   # nom tel qu'écrit dans contexte_municipalites.csv
-    type: str = colonne(TYPE_ORGANISME, nullable=False)     # municipalite, mrc_ou_communaute ou non_municipal
-    code_geographique: str | None = colonne(CHAR(5), ForeignKey("territoire.municipalite.code_geographique"))  # la municipalité, pour un organisme municipal seulement
-    mrc_code: str | None = colonne(Text, ForeignKey("territoire.mrc.code"))  # la MRC ou la communauté, pour un organisme de ce type seulement
-    type_milieu: str | None = colonne(Text)                 # urbain ou rural : vide pour l'instant
-    source_contexte: str | None = colonne(Text)             # d'où viennent les informations de contexte
-    notes: str | None = colonne(Text)                       # remarques saisies à la main
+    organisme_id: int | None = Field(default=None, primary_key=True, sa_column_args=[Identity(always=True)],
+                                     sa_column_kwargs=genere())  # numéro attribué par la base, gardé d'un chargement à l'autre
+    nom: str = Field(sa_type=Text, unique=True)              # nom tel qu'écrit dans contexte_municipalites.csv
+    type: str = Field(sa_type=TYPE_ORGANISME)                # municipalite, mrc_ou_communaute ou non_municipal
+    code_geographique: str | None = Field(sa_type=CHAR(5), foreign_key="territoire.municipalite.code_geographique")  # la municipalité, pour un organisme municipal seulement
+    mrc_code: str | None = Field(sa_type=Text, foreign_key="territoire.mrc.code")  # la MRC ou la communauté, pour un organisme de ce type seulement
+    type_milieu: str | None = Field(sa_type=Text)            # urbain ou rural : vide pour l'instant
+    source_contexte: str | None = Field(sa_type=Text)        # d'où viennent les informations de contexte
+    notes: str | None = Field(sa_type=Text)                  # remarques saisies à la main
 
 
 class Acheteur(Table, table=True):
@@ -56,21 +56,6 @@ class Acheteur(Table, table=True):
     CLE = ("acheteur_id",)
     MISES_A_JOUR_OBLIGATOIRES = True
 
-    acheteur_id: str = colonne(Text, primary_key=True)  # identifiant publié par le SEAO, comme « OP-70456 »
-    organisme_id: int = colonne(Integer, ForeignKey("organismes.organisme.organisme_id"), nullable=False)  # l'organisme réel
-    nom_seao: str | None = colonne(Text)                # le dernier nom lu dans les fiches
-
-
-def type_organisme(code, municipalites, mrc):
-    """Le type d'un organisme d'après son code, cherché dans le répertoire.
-
-    Un code absent du répertoire lève ValueError : il n'est pas deviné d'après sa forme.
-    """
-    code = texte(code)
-    if code is None:
-        return "non_municipal"
-    if code in municipalites:
-        return "municipalite"
-    if code in mrc:
-        return "mrc_ou_communaute"
-    raise ValueError(f"le code {code} n'est ni une municipalité ni une MRC du répertoire.")
+    acheteur_id: str = Field(sa_type=Text, primary_key=True)                    # identifiant publié par le SEAO, comme « OP-70456 »
+    organisme_id: int = Field(foreign_key="organismes.organisme.organisme_id")  # l'organisme réel
+    nom_seao: str | None = Field(sa_type=Text)                                  # le dernier nom lu dans les fiches

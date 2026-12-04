@@ -1,4 +1,4 @@
-"""La connexion à PostgreSQL, et la création des schémas, des tables et des vues dans une base déjà créée.
+"""La connexion à PostgreSQL, et la création des schémas et des tables dans une base de données déjà créée.
 
 Rien n'est validé ici : charger_base.py décide des commits.
 """
@@ -7,7 +7,6 @@ import os
 
 import psycopg
 
-from barometre.chemins import SCHEMA_SQL, VUES_SQL
 from barometre.modele.structure import instructions
 
 
@@ -20,18 +19,16 @@ def connecter():
 
 
 def preparer_schemas(connexion, reinitialiser):
-    """Efface les quatre schémas si on le demande, puis crée les schémas, les tables et les vues s'ils manquent.
+    """Efface les quatre schémas si on le demande, puis crée toute la structure si le schéma seao manque.
 
-    Dans l'ordre : schema.sql (extensions, schémas, recherche), les instructions tirées des classes de
-    barometre/modele/ (types énumérés, tables, index), puis vues.sql. La base elle-même existe déjà. Rien n'est
-    validé ici : executer_chargement fait le commit.
+    Dans l'ordre, les instructions de barometre/modele/structure.py : extensions, schémas, recherche, types
+    énumérés, tables, index. La base de données elle-même existe déjà. Rien n'est validé ici :
+    executer_chargement fait le commit.
     """
     if reinitialiser:
         connexion.execute("DROP SCHEMA IF EXISTS analyses, seao, organismes, territoire CASCADE")
         print("Schémas du projet effacés.")
     if connexion.execute("SELECT to_regnamespace('seao')").fetchone()[0] is None:
-        connexion.execute(SCHEMA_SQL.read_text(encoding="utf-8"))
         for instruction in instructions():
             connexion.execute(instruction)
-        connexion.execute(VUES_SQL.read_text(encoding="utf-8"))
-        print("Schémas, tables et vues créés (schema.sql, classes de barometre/modele/, vues.sql).")
+        print("Schémas et tables créés (barometre/modele/structure.py).")

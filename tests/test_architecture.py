@@ -1,5 +1,5 @@
 """Tests de l'organisation du code : barometre/ n'importe ni un programme, ni aucun autre module du projet
-posé à la racine.
+posé à la racine ; dans barometre/, modele/ déclare les tables et requetes/ les lit, sans dépendre d'une étape.
 
 Les programmes enchaînent les étapes et appellent barometre/ ; l'inverse créerait une dépendance circulaire.
 Les bibliothèques de Python et les paquets installés restent permis. Seuls les vrais imports comptent, lus dans
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-PROGRAMMES = {"analyser_seao", "completer_contexte", "charger_base", "exporter_carte"}
+PROGRAMMES = {"analyser_seao", "completer_contexte", "charger_base"}
 
 
 def modules_importes(arbre):
@@ -53,6 +53,22 @@ class ArchitectureTests(unittest.TestCase):
             if importes & racine:
                 fautifs[chemin.relative_to(RACINE).as_posix()] = sorted(importes & racine)
         self.assertIn("barometre", vus)  # les imports ont bien été lus
+        self.assertEqual(fautifs, {})
+
+    def test_modele_et_requetes_ne_dependent_d_aucune_etape(self):
+        # modele/ déclare, requetes/ lit, chargement/ écrit : le modèle n'importe que lui-même, les requêtes que le
+        # modèle. Une conversion ou une lecture de fichier remise dans modele/ ferait échouer ce test.
+        permis = {"modele": ("barometre.modele",), "requetes": ("barometre.modele", "barometre.requetes")}
+        vus, fautifs = 0, {}
+        for dossier, prefixes in permis.items():
+            for chemin in sorted((RACINE / "barometre" / dossier).glob("*.py")):
+                projet = {m for m in modules_importes(ast.parse(chemin.read_text(encoding="utf-8")))
+                          if m == "barometre" or m.startswith("barometre.")}
+                vus += len(projet)
+                hors = sorted(m for m in projet if not any(m == p or m.startswith(p + ".") for p in prefixes))
+                if hors:
+                    fautifs[chemin.relative_to(RACINE).as_posix()] = hors
+        self.assertGreater(vus, 5)  # les imports ont bien été lus
         self.assertEqual(fautifs, {})
 
 

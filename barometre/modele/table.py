@@ -12,8 +12,7 @@ et ne valide jamais de transaction : elle écrit dans celle de l'appelant.
 from typing import ClassVar
 
 from pydantic import ConfigDict
-from sqlalchemy import Column
-from sqlmodel import Field, SQLModel
+from sqlmodel import SQLModel
 
 # Les noms que PostgreSQL donne lui-même aux clés et aux contraintes uniques : la base reste la même qu'avant.
 SQLModel.metadata.naming_convention = {"pk": "%(table_name)s_pkey", "fk": "%(table_name)s_%(column_0_name)s_fkey",
@@ -22,14 +21,12 @@ SQLModel.metadata.naming_convention = {"pk": "%(table_name)s_pkey", "fk": "%(tab
 CONFLITS = ("DO UPDATE", "DO NOTHING", None)
 
 
-def colonne(type_sql, *contraintes, genere=False, **options):
-    """Un champ décrit par sa colonne PostgreSQL : son type, ses contraintes (clé étrangère, identité, calcul)
-    et ses options (primary_key, nullable, unique, server_default).
-
-    genere : la base remplit la colonne (numéro attribué, valeur par défaut, calcul) ; elle n'est jamais
-    écrite, et elle peut manquer à la création de l'objet.
-    """
-    return Field(default=None if genere else ..., sa_column=Column(type_sql, *contraintes, info={"genere": genere}, **options))
+def genere(**options):
+    """Les options (sa_column_kwargs) d'une colonne que la BD remplit elle-même : un numéro, l'heure du
+    chargement ou un calcul. Sa marque la laisse hors des INSERT (voir colonnes()), et son Field prend
+    default=None, puisque l'objet ne connaît pas encore la valeur. Chaque appel rend un nouveau
+    dictionnaire : deux colonnes ne partagent jamais la même marque."""
+    return {"info": {"genere": True}, **options}
 
 
 def requete_insertion(table, colonnes, conflit, cle=None, mises_a_jour=None):
@@ -161,7 +158,7 @@ class Table(SQLModel):
         colonne_numero = cls.__table__.columns.get(cls.NUMERO) if cls.NUMERO else None
         if colonne_numero is None or not colonne_numero.info.get("genere"):
             raise ValueError(f"{cls.TABLE} : NUMERO doit nommer une colonne de la classe remplie par la base "
-                             f"(genere=True) ; NUMERO vaut {cls.NUMERO!r}.")
+                             f"(marquée par genere()) ; NUMERO vaut {cls.NUMERO!r}.")
         if cls.CONFLIT is not None:
             raise ValueError(f"{cls.TABLE} : les numéros ne sont rendus que sans ON CONFLICT ; avec {cls.CONFLIT}, "
                              "une ligne déjà en base ne rendrait aucun numéro.")

@@ -4,7 +4,7 @@
 
 Quatre routes : une municipalité par son code, la liste des municipalités filtrée par région, MRC ou état, la
 répartition des quatre états, et les démarches classées à la main. Elles lisent la base avec les classes de
-barometre/modele/ (SQLModel) et la vue analyses.etat_pga_eau.
+barometre/modele/ (SQLModel) ; l'état de chaque municipalité est calculé dans barometre/requetes/etat_pga_eau.py.
 
 La base est celle du chargement : mêmes variables BAROMETRE_HOTE, BAROMETRE_PORT, BAROMETRE_BASE et
 BAROMETRE_COMPTE ; le mot de passe vient de pgpass.conf, jamais du code. Les routes ne font que lire, et
@@ -19,24 +19,17 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from pydantic import BaseModel
-from sqlalchemy import CHAR, URL, BigInteger, Column, Date, Integer, MetaData, Table, Text, func, select
+from sqlalchemy import URL, func, select
 from sqlmodel import Session, create_engine
 
 from barometre.modele.analyses import CLASSEMENT_DEMARCHE, ETAT_DEMARCHE, Demarche
 from barometre.modele.organismes import Organisme
 from barometre.modele.seao import Dossier
 from barometre.modele.territoire import Mrc, Municipalite, Region
+from barometre.requetes.etat_pga_eau import ETAT_PGA_EAU, ETATS
 
-# Les quatre états de la vue analyses.etat_pga_eau, avec le mot court que la carte emploie aussi (exporter_carte.py).
-ETATS = {"pga": "PGA-Eau repéré dans le SEAO", "liee": "démarche liée repérée dans le SEAO",
-         "outil": "outil seulement repéré dans le SEAO", "aucune": "aucune trace dans les exports chargés"}
+# Le texte d'un état, ramené à son mot court (pga, liee, outil ou aucune).
 CODES_ETATS = {libelle: code for code, libelle in ETATS.items()}
-# La vue analyses.etat_pga_eau (vues.sql), lue telle quelle. Elle a sa propre MetaData : les classes ne la créent pas.
-ETAT_PGA_EAU = Table(
-    "etat_pga_eau", MetaData(), Column("code_geographique", CHAR(5)), Column("nom", Text), Column("designation", Text),
-    Column("population", Integer), Column("region_code", CHAR(2)), Column("mrc_code", Text),
-    Column("nb_dossiers_pga_eau", BigInteger), Column("nb_dossiers_lies", BigInteger), Column("nb_outils", BigInteger),
-    Column("derniere_date", Date), Column("etat", Text), schema="analyses")
 # Les routes ne font que lire, et chaque connexion s'ouvre en lecture seule par défaut. Ce n'est pas un compte
 # limité à la lecture : pour une mise en ligne, il faudra en créer un.
 OPTIONS_DE_CONNEXION = {"connect_timeout": 10, "options": "-c default_transaction_read_only=on"}
@@ -52,7 +45,7 @@ class EtatMunicipalite(BaseModel):
     region_code: str
     mrc_code: str | None
     etat: str                    # pga, liee, outil ou aucune
-    etat_libelle: str            # le texte de la vue, comme « aucune trace dans les exports chargés »
+    etat_libelle: str            # le texte de l'état, comme « aucune trace dans les exports chargés »
     nb_dossiers_pga_eau: int
     nb_dossiers_lies: int
     nb_outils: int
@@ -103,7 +96,7 @@ class NombreParEtat(BaseModel):
 
 
 def etat_de(ligne):
-    """Une ligne de la vue etat_pga_eau, avec le mot court de son état."""
+    """Une ligne de ETAT_PGA_EAU, avec le mot court de son état."""
     valeurs = dict(ligne._mapping)
     return {**valeurs, "etat": CODES_ETATS[valeurs["etat"]], "etat_libelle": valeurs["etat"]}
 
@@ -141,7 +134,7 @@ class Depot:
         comptes = dict(self.session.exec(select(ETAT_PGA_EAU.c.etat, func.count()).group_by(ETAT_PGA_EAU.c.etat)).all())
         inconnus = set(comptes) - set(CODES_ETATS)
         if inconnus:
-            raise ValueError(f"état inconnu dans analyses.etat_pga_eau : {sorted(inconnus)}")
+            raise ValueError(f"état inconnu dans ETAT_PGA_EAU : {sorted(inconnus)}")
         return [{"etat": code, "libelle": libelle, "nombre": comptes.get(libelle, 0)} for code, libelle in ETATS.items()]
 
     def demarches(self, classement=None, etat=None, code_geographique=None):

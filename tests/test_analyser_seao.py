@@ -275,6 +275,18 @@ def context_row(name="Ville de Test", buyer_ids="OP-1", **values):
     return row
 
 
+class DisplayTests(unittest.TestCase):
+    """Les montants et les résumés écrits dans les CSV d'analyse (barometre/analyse/)."""
+
+    def test_amounts_and_summaries_are_written_for_reading(self):
+        # Un montant s'écrit à la québécoise, et un montant absent ne devient pas 0 $.
+        self.assertEqual(analyse.format_money(77061.99), "77 061,99 $")
+        self.assertEqual(analyse.format_money(None), "Non disponible")
+        # Les trois valeurs les plus fréquentes ; le vide n'en est pas une.
+        self.assertEqual(analyse.top(Counter({"gré à gré": 3, "": 9, "appel d'offres": 2})),
+                         "gré à gré (3); appel d'offres (2)")
+
+
 class ContextPreservationTests(unittest.TestCase):
     """Une saisie manuelle du contexte ne doit jamais être perdue, ni rattachée
     au mauvais organisme."""

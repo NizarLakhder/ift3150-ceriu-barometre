@@ -1,6 +1,11 @@
 """Les points à relire dans la source (qualite.csv). Un signalement n'est pas une erreur."""
 
-from barometre.utilitaires import format_money
+
+def format_money(value):
+    """Écrit un montant à la québécoise, par exemple « 77 061,99 $ »."""
+    if value is None:
+        return "Non disponible"
+    return f"{value:,.2f} $".replace(",", " ").replace(".", ",")
 
 
 def build_quality_rows(rows, supplier_names_by_id):

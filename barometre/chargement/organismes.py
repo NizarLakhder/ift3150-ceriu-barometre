@@ -1,9 +1,24 @@
 """Les organismes de contexte_municipalites.csv et leurs identifiants d'acheteur (« OP-… »)."""
 
+from barometre.chargement.conversions import texte
 from barometre.chemins import CONTEXT_SOURCE_CSV
 from barometre.contexte.fichier import COLONNES_CONTEXTE, lire_contexte
-from barometre.modele.conversions import texte
-from barometre.modele.organismes import Acheteur, Organisme, type_organisme
+from barometre.modele.organismes import Acheteur, Organisme
+
+
+def type_organisme(code, municipalites, mrc):
+    """Le type d'un organisme d'après son code, cherché dans le répertoire.
+
+    Un code absent du répertoire lève ValueError : il n'est pas deviné d'après sa forme.
+    """
+    code = texte(code)
+    if code is None:
+        return "non_municipal"
+    if code in municipalites:
+        return "municipalite"
+    if code in mrc:
+        return "mrc_ou_communaute"
+    raise ValueError(f"le code {code} n'est ni une municipalité ni une MRC du répertoire.")
 
 
 def charger_organismes(connexion):

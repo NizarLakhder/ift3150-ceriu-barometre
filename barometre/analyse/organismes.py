@@ -3,7 +3,10 @@
 import statistics
 from collections import Counter, defaultdict
 
-from barometre.utilitaires import top
+
+def top(counter, n=3):
+    """Résume les valeurs les plus fréquentes sous la forme « a (12); b (5); c (2) »."""
+    return "; ".join(f"{k} ({v})" for k, v in counter.most_common(n) if k)
 
 
 def count_suppliers(rows):

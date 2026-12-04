@@ -6,7 +6,6 @@ Commande : python -B -m unittest -v tests.test_utilitaires
 import csv
 import tempfile
 import unittest
-from collections import Counter
 from pathlib import Path
 
 from barometre import utilitaires as u
@@ -25,9 +24,6 @@ class UtilitairesTests(unittest.TestCase):
         self.assertEqual(u.safe_float("4892.19"), 4892.19)
         self.assertIsNone(u.safe_float(None))
         self.assertIsNone(u.safe_float("n/d"))
-        # À l'affichage, un montant s'écrit à la québécoise, et un montant absent ne devient pas 0 $.
-        self.assertEqual(u.format_money(77061.99), "77 061,99 $")
-        self.assertEqual(u.format_money(None), "Non disponible")
 
     def test_fictitious_seao_date_and_malformed_dates_are_dropped(self):
         self.assertEqual(u.valid_date("2026-09-08T00:00:00-04:00"), "2026-09-08")
@@ -37,9 +33,7 @@ class UtilitairesTests(unittest.TestCase):
         self.assertEqual(u.date_from_release_id({"id": "20260911172212"}), "2026-09-11")
         self.assertEqual(u.date_from_release_id({"id": "abc"}), "")
 
-    def test_summaries_and_csv_files_are_readable(self):
-        self.assertEqual(u.top(Counter({"gré à gré": 3, "": 9, "appel d'offres": 2})),
-                         "gré à gré (3); appel d'offres (2)")
+    def test_csv_files_are_readable(self):
         # Le BOM du début de fichier permet à Excel d'afficher les accents. Une liste vide n'écrit rien.
         with tempfile.TemporaryDirectory() as dossier:
             chemin = Path(dossier) / "test.csv"

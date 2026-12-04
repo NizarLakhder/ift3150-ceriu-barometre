@@ -15,7 +15,6 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 import api
-import exporter_carte
 
 POINTE_CLAIRE = {"code_geographique": "66097", "nom": "Pointe-Claire", "designation": "Ville", "population": 31380,
                  "region_code": "06", "mrc_code": None, "etat": "pga", "etat_libelle": "PGA-Eau repéré dans le SEAO",
@@ -123,8 +122,11 @@ class ApiTests(unittest.TestCase):
         self.assertEqual((adresse.drivername, adresse.host, adresse.port, adresse.database, adresse.username, adresse.password),
                          ("postgresql+psycopg", "hote.exemple", 6543, "postgres", "lecteur", None))
 
-    def test_les_etats_sont_ceux_de_la_carte(self):
-        self.assertEqual({libelle: code for code, libelle in api.ETATS.items()}, exporter_carte.ETATS)
+    def test_chaque_etat_garde_son_mot_court_et_son_texte(self):
+        # Ce que reçoivent les utilisateurs de l'API, mot pour mot : les changer changerait ses réponses.
+        self.assertEqual(api.ETATS, {"pga": "PGA-Eau repéré dans le SEAO", "liee": "démarche liée repérée dans le SEAO",
+                                     "outil": "outil seulement repéré dans le SEAO",
+                                     "aucune": "aucune trace dans les exports chargés"})
 
 
 if __name__ == "__main__":

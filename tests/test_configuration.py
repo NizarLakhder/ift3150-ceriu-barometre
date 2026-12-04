@@ -143,14 +143,14 @@ class PointsEntreeTests(unittest.TestCase):
 
 
 class ImportsTests(unittest.TestCase):
-    """Importer un programme ne lit pas les règles : exporter_carte.py n'en dépend pas."""
+    """Importer un programme ne lit pas les règles : api.py n'en dépend pas."""
 
     def test_importer_les_programmes_ne_lit_pas_les_regles(self):
         code = ("import barometre.configuration as c\n"
                 "def interdit(*args, **kwargs):\n"
                 "    raise AssertionError('règles lues pendant un import')\n"
                 "c.charger_regles = interdit\n"
-                "import exporter_carte, charger_base, analyser_seao\n"
+                "import api, charger_base, analyser_seao\n"
                 "print('aucune lecture')\n")
         resultat = subprocess.run([sys.executable, "-B", "-c", code], cwd=RACINE, capture_output=True,
                                   encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})

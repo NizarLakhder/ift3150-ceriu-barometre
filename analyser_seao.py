@@ -33,8 +33,8 @@ from pathlib import Path
 # Les fonctions et constantes déplacées restent accessibles par analyser_seao : charger_base.py et les tests
 # les utilisent. Les mots-clés des règles liées à l'eau sont dans config/regles_reperage.toml.
 from barometre.analyse.fiche import SEUIL_PRIX_UNITAIRE, analyse_release  # noqa: F401
-from barometre.analyse.organismes import aggregate_municipalities, count_suppliers, format_suppliers  # noqa: F401
-from barometre.analyse.qualite import build_quality_rows
+from barometre.analyse.organismes import aggregate_municipalities, count_suppliers, format_suppliers, top  # noqa: F401
+from barometre.analyse.qualite import build_quality_rows, format_money  # noqa: F401
 from barometre.chemins import (ANCIENNE_VUE_CONTEXTE, CONTEXT_SOURCE_CSV, DOSSIER_SEAO, DOSSIER_SORTIES,  # noqa: F401
                                JSON_FILE, noms_de_sortie, trouver_fichier_json)
 from barometre.contexte.fichier import (CONTEXT_FIELDS, ContexteInvalide, EcritureEchouee,  # noqa: F401
@@ -45,8 +45,8 @@ from barometre.regles import (UNSPSC_SUBVENTION, gestion_actifs_eau, get_nature,
                               is_water_related, org_type, regles, texte_de_recherche)
 from barometre.sources.seao import (get_amounts, get_categories, get_municipal_buyer_party,  # noqa: F401
                                     get_suppliers, validate_identifiers)
-from barometre.utilitaires import (clean_org_name, clean_text, date_from_release_id, format_money,  # noqa: F401
-                                   safe_float, top, valid_date, write_csv)
+from barometre.utilitaires import (clean_org_name, clean_text, date_from_release_id, safe_float,  # noqa: F401
+                                   valid_date, write_csv)
 
 
 # ---------------------------------------------------------------------------

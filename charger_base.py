@@ -15,14 +15,15 @@ Chaque export est chargé une seule fois (son empreinte est notée), d'un seul
 bloc. Les fichiers sources ne sont jamais modifiés. Le programme écrit aussi
 sorties/fournisseurs_a_regrouper.csv, les identifiants FO à vérifier à la main.
 
-Les tables sont créées à partir de schema.sql si le schéma seao n'existe pas.
+Si le schéma seao n'existe pas, la structure est créée depuis barometre/modele/
+(structure.py).
 Connexion : localhost, port 5433, base et compte « barometre », ou les
 variables BAROMETRE_HOTE, BAROMETRE_PORT, BAROMETRE_BASE et BAROMETRE_COMPTE.
 Le mot de passe est lu dans pgpass.conf, jamais dans le projet.
 
 Utilisation :
     python charger_base.py                  # charge ce qui manque, puis vérifie
-    python charger_base.py --reinitialiser  # efface les quatre schémas et recharge, après une modification de schema.sql
+    python charger_base.py --reinitialiser  # efface les quatre schémas et recharge, après un changement de structure
 """
 
 import argparse
@@ -33,21 +34,21 @@ import sys
 from barometre.chargement.analyses import (charger_demarches, classer_fiches, dossiers_a_classer,  # noqa: F401
                                            ligne_de_demarche, version_des_regles)
 from barometre.chargement.base_de_donnees import connecter, preparer_schemas
+from barometre.chargement.conversions import (CODES, code_de, code_mrc_de, entier, instant, nombre,  # noqa: F401
+                                              region_de, texte)
 from barometre.chargement.exports import (charger_export, cles_des_fiches, forme_comparable,  # noqa: F401
                                           lignes_de_la_fiche, meme_contenu)
 from barometre.chargement.fournisseurs import (charger_fournisseurs, completer, fournisseurs_a_regrouper,  # noqa: F401
                                                regrouper_fournisseurs)
-from barometre.chargement.organismes import charger_organismes, organisme_de  # noqa: F401
+from barometre.chargement.organismes import charger_organismes, organisme_de, type_organisme  # noqa: F401
 from barometre.chargement.territoire import charger_territoire, noter_fichier_reference  # noqa: F401
 from barometre.chargement.verification import BilanValidation, lire_csv_de_verification, verifier  # noqa: F401
 from barometre.chemins import (A_REGROUPER_CSV, CONTEXT_SOURCE_CSV, DEMARCHES_CSV, DOSSIER_SEAO,  # noqa: F401
-                               REGROUPEMENTS_CSV, SCHEMA_SQL, VUES_SQL)
+                               REGROUPEMENTS_CSV)
 from barometre.configuration import ConfigurationInvalide
 from barometre.contexte.fichier import A_COMPLETER, COLONNES_CONTEXTE, ContexteInvalide, lire_contexte  # noqa: F401
-from barometre.modele.conversions import (CODES, code_de, code_mrc_de, entier, instant, nombre,  # noqa: F401
-                                          region_de, texte)
-from barometre.modele.organismes import type_organisme  # noqa: F401
 from barometre.regles import regles
+from barometre.requetes.contrat_courant import requete_du_nombre
 from barometre.sources.seao import decrire_export, ordre_de_chargement  # noqa: F401
 from barometre.utilitaires import empreinte, write_csv  # noqa: F401
 
@@ -140,11 +141,13 @@ def executer_chargement(args):
 
 
 def afficher_contenu(connexion):
-    """Le nombre de lignes des principales tables, à la fin du chargement."""
+    """Le nombre de lignes des principales tables, puis celui des contrats courants, à la fin du chargement."""
     for table in ("territoire.municipalite", "territoire.mrc", "territoire.indicateur_eau", "organismes.organisme",
                   "organismes.acheteur", "seao.dossier", "seao.fiche", "seao.fiche_fichier", "seao.attribution",
-                  "seao.contrat", "seao.fournisseur", "seao.identifiant_fournisseur", "analyses.contrat_courant"):
+                  "seao.contrat", "seao.fournisseur", "seao.identifiant_fournisseur"):
         print(f"  {table:<28} {connexion.execute(f'SELECT count(*) FROM {table}').fetchone()[0]:>7}")
+    # Chaque contrat une fois, dans sa dernière version : calculé dans barometre/requetes/contrat_courant.py.
+    print(f"  {'contrats courants':<28} {connexion.execute(requete_du_nombre()).fetchone()[0]:>7}")
 
 
 if __name__ == "__main__":

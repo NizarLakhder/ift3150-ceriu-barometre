@@ -5,9 +5,9 @@ from datetime import date
 
 from psycopg.types.json import Jsonb
 
+from barometre.chargement.conversions import entier, instant, nombre, texte
 from barometre.chargement.fournisseurs import charger_fournisseurs
 from barometre.chargement.organismes import organisme_de
-from barometre.modele.conversions import entier, instant, nombre, texte
 from barometre.modele.organismes import Acheteur
 from barometre.modele.seao import (Attribution, Classification, Contrat, Dossier, Fiche, FicheClassification, FicheFichier,
                                    FichierSource, Nomenclature, Soumissionnaire)

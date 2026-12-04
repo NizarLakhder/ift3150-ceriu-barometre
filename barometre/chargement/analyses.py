@@ -6,10 +6,10 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from barometre.analyse.fiche import analyse_release
+from barometre.chargement.conversions import code_de, nombre, texte
 from barometre.chargement.territoire import noter_fichier_reference
 from barometre.chemins import DEMARCHES_CSV
 from barometre.modele.analyses import Demarche, FicheClassee
-from barometre.modele.conversions import code_de, nombre, texte
 
 
 def version_des_regles():

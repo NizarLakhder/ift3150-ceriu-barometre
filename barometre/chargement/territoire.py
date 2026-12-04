@@ -1,16 +1,38 @@
 """Le territoire : régions, MRC, municipalités avec leurs anciens codes, et indicateurs d'eau du MAMH.
 
-Chaque fichier de référence chargé est noté avec son empreinte et sa date (territoire.fichier_reference).
+Chaque ligne du répertoire devient une MRC ou une municipalité (mrc_depuis_repertoire,
+municipalite_depuis_repertoire). Chaque fichier de référence chargé est noté avec son empreinte et sa date
+(territoire.fichier_reference).
 """
 
 import csv
-from datetime import datetime
+from datetime import date, datetime
 
+from barometre.chargement.conversions import code_mrc_de, entier, nombre, region_de, texte
 from barometre.chemins import REGROUPEMENTS_CSV
-from barometre.modele.conversions import entier, nombre, region_de, texte
 from barometre.modele.territoire import FichierReference, IndicateurEau, Mrc, Municipalite, Region
 from barometre.sources.mamh import DOSSIER_SOURCES, FICHIERS, lire_csv
 from barometre.utilitaires import empreinte
+
+
+def mrc_depuis_repertoire(m):
+    """Une ligne de MRC_CM_Arg.csv."""
+    return Mrc(code=m["mrccod"].strip(), nom=m["mrcnom"].strip(), designation=m["mrcdescdesi"].strip(),
+               population=entier(m["mrcpopul"]), superficie_km2=nombre(m["msupf"]),
+               code_postal=texte(m["mrccodp"]), region_code=region_de(m["mrcregion"])[0])
+
+
+def municipalite_depuis_repertoire(m, anciens):
+    """Une ligne de MUN.csv ; anciens relie un code à ses anciens codes et noms (regroupements.csv)."""
+    return Municipalite(code_geographique=m["mcode"].strip(), nom=m["munnom"].strip(),
+                        designation=m["mdes"].strip(), population=entier(m["mpopul"]),
+                        superficie_km2=nombre(m["msuperf"]), superficie_terrestre_km2=nombre(m["msupft"]),
+                        code_postal=texte(m["mcodpos"]),
+                        date_constitution=date.fromisoformat(m["mdatcons"]) if texte(m["mdatcons"]) else None,
+                        region_code=region_de(m["regadm"])[0], mrc_code=code_mrc_de(m["mrc"]),
+                        communaute_code=code_mrc_de(m["mcm"], "CM"),
+                        anciens_codes=anciens.get(m["mcode"].strip(), ([], []))[0],
+                        anciens_noms=anciens.get(m["mcode"].strip(), ([], []))[1])
 
 
 def noter_fichier_reference(connexion, chemin, description):
@@ -50,7 +72,7 @@ def charger_territoire(connexion):
             regions[code] = nom
     Region.inserer(connexion, [Region(code=c, nom=n) for c, n in sorted(regions.items())])
 
-    Mrc.inserer(connexion, [Mrc.depuis_repertoire(m) for m in mrc])
+    Mrc.inserer(connexion, [mrc_depuis_repertoire(m) for m in mrc])
 
     # Une municipalité regroupée laisse son code et son nom à celle qui l'a absorbée.
     # L'ancien code doit avoir quitté le répertoire, et la nouvelle municipalité y être.
@@ -68,7 +90,7 @@ def charger_territoire(connexion):
         codes.append(r["ancien_code"])
         noms.append(r["ancien_nom"])
 
-    Municipalite.inserer(connexion, [Municipalite.depuis_repertoire(m, anciens) for m in municipalites])
+    Municipalite.inserer(connexion, [municipalite_depuis_repertoire(m, anciens) for m in municipalites])
 
     # Les trois fichiers de la Stratégie, réunis par code et par année. Le zéro
     # du début manque parfois : on complète chaque code à cinq chiffres.

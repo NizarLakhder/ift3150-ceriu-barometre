@@ -1,7 +1,7 @@
 """Lecture et validation de config/regles_reperage.toml, le fichier des règles de repérage.
 
 barometre.regles lit ce fichier au premier usage d'une règle, jamais à l'import : un programme qui
-n'utilise aucune règle, comme exporter_carte.py, ne dépend pas de lui. Une erreur lève
+n'utilise aucune règle, comme api.py, ne dépend pas de lui. Une erreur lève
 ConfigurationInvalide, avec un message qui nomme le fichier, la clé et ce qu'il faut corriger ; ce sont
 les programmes (analyser_seao.py, charger_base.py) qui l'affichent et s'arrêtent.
 """

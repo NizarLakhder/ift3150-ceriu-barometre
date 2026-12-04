@@ -9,7 +9,7 @@
 # programme avec un message qui dit quoi corriger.
 #
 # Après une modification : ajouter un exemple et un contre-exemple aux tests, lancer les tests, puis
-# relancer toute la chaîne (analyse des exports, chargement, carte) pour que les résultats suivent les
+# relancer toute la chaîne (analyse des exports, chargement) pour que les résultats suivent les
 # règles utilisées.
 
 version = 1

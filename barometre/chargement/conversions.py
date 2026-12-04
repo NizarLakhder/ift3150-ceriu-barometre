@@ -1,6 +1,6 @@
-"""Les conversions d'une valeur publiée en valeur de base : texte nettoyé, nombre exact, entier, codes.
+"""Les conversions d'une valeur publiée en valeur de la BD : texte nettoyé, nombre exact, entier, codes.
 
-Sans base de données. charger_base.py les réexporte ; test_charger_base.py les vérifie.
+Elles servent au chargement, sans connexion. charger_base.py les réexporte ; test_charger_base.py les vérifie.
 """
 
 import re
@@ -64,7 +64,7 @@ def instant(valeur):
 
 
 # Libellés d'analyser_seao.py et de demarches.csv, et leur code dans les types
-# énumérés de schema.sql. Un libellé absent arrête le chargement.
+# énumérés de barometre/modele/analyses.py. Un libellé absent arrête le chargement.
 CODES = {
     "nature_transaction": {"achat": "achat", "subvention ou contribution": "subvention_ou_contribution",
                            "vente d'immeuble": "vente_immeuble", "partenariat": "partenariat"},
@@ -80,7 +80,7 @@ CODES = {
 
 
 def code_de(colonne, libelle):
-    """Le code que la base donne à un libellé : « mandat attribué » devient « mandat_attribue »."""
+    """Le code que la BD donne à un libellé : « mandat attribué » devient « mandat_attribue »."""
     try:
         return CODES[colonne][libelle]
     except KeyError:

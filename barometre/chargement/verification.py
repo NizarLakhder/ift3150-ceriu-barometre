@@ -4,8 +4,8 @@ import csv
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
+from barometre.chargement.conversions import code_de
 from barometre.chemins import DOSSIER_SEAO, noms_de_sortie
-from barometre.modele.conversions import code_de
 
 
 @dataclass
