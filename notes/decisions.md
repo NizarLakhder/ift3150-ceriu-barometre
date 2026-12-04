@@ -28,13 +28,12 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 
 - **Besoin :** que les mêmes fichiers donnent toujours les mêmes chiffres.
 - **Choix :** aucun programme ne télécharge les exports ni les fichiers du ministère, et la date de
-  chaque fichier de référence est notée avec les valeurs qu'il a fournies. Seuls les contours de la
-  carte sont téléchargés, une fois, par `exporter_carte.py`.
+  chaque fichier de référence est notée avec les valeurs qu'il a fournies. Les contours de la carte,
+  téléchargés une fois par `exporter_carte.py`, faisaient exception jusqu'au retrait de la carte, le
+  3 décembre 2026 (décision 20).
 - **Justification, notée à l'époque :** « Les mêmes fichiers donnent toujours les mêmes résultats, et
   la date de chaque fichier utilisé est inscrite dans le contexte » (README du 30 septembre 2026).
-- **Limites :** chaque mise à jour demande de télécharger et de déposer les fichiers à la main. Les
-  contours viennent d'un service du ministère des Ressources naturelles et des Forêts, que le projet
-  ne contrôle pas.
+- **Limites :** chaque mise à jour demande de télécharger et de déposer les fichiers à la main.
 
 ## La base de données
 
@@ -63,7 +62,7 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
   municipalité derrière quels identifiants d'acheteur, quel export contient quelle fiche), la base
   garantit ces liens par ses contraintes, et elle garde aussi chaque fiche entière (décision 6).
   Aucune trace ne montre qu'une base de documents ait été envisagée avant ce choix.
-- **Limites :** un schéma à maintenir. La version 13 est la minimale justifiée : `schema.sql`
+- **Limites :** un schéma à maintenir. La version 13 est la minimale justifiée : le chargement
   installe les extensions `unaccent` et `pg_trgm`, qu'un compte non administrateur ne peut installer
   qu'à partir de cette version. Versions essayées : 18, avec le schéma actuel, et 17 sur Supabase,
   avec le schéma du 4 novembre 2026 ; cette copie sur Supabase n'a pas suivi les changements
@@ -104,14 +103,21 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 ### 7. Les vues
 
 - **Besoin :** définir une règle à un seul endroit, et offrir des tables prêtes à lire.
-- **Choix :** cinq vues, dont `analyses.etat_pga_eau`, l'état de chaque municipalité, et
-  `analyses.contrat_courant`, chaque contrat compté une fois, dans sa dernière version.
-- **Justification, donnée aujourd'hui :** la règle de calcul est définie à un seul endroit, dans une
-  vue ordinaire dont la requête s'exécute lorsqu'elle est consultée ; `exporter_carte.py` lit cette
-  vue telle quelle.
-- **Limites :** une vue que rien n'utilise est du code à maintenir pour rien. Le 11 novembre 2026,
-  le superviseur a demandé de justifier chaque vue et de retirer celles qui ne servent pas à
-  l'interface ; cette revue reste à faire.
+- **Choix :** aucune vue. Les calculs sont dans le code : l'état de chaque municipalité, que lit
+  l'API, dans `barometre/requetes/etat_pga_eau.py`, et chaque contrat compté une fois, dans sa
+  dernière version, dans `barometre/requetes/contrat_courant.py`. La revue du 3 décembre 2026 avait
+  d'abord gardé une vue, `analyses.etat_pga_eau`, dans `vues.sql`, parce que `exporter_carte.py` la
+  lisait ; elle est partie le même jour avec la carte (décision 20).
+- **Justification, donnée aujourd'hui :** le 11 novembre 2026, le superviseur a demandé de justifier
+  chaque vue et de retirer celles qui ne servent pas à l'interface. La revue a été faite le
+  3 décembre 2026 : `derniere_fiche`, `fiche_municipale` et `contenu_fichier` ne servaient à aucun
+  programme, et `contrat_courant` seulement au compte affiché à la fin du chargement. Un calcul écrit
+  dans le code se teste sans PostgreSQL ; sur les données chargées, il donne les mêmes lignes que
+  l'ancienne vue.
+- **Limites :** un calcul du code ne se voit pas dans la BD : avec un outil SQL (psql, l'éditeur de
+  Supabase), il faut réécrire la requête ou passer par l'API. Une BD chargée avant ce changement
+  garde ses anciennes vues jusqu'à `charger_base.py --reinitialiser`. La règle de l'état, écrite
+  deux fois tant que la vue de la carte existait, ne l'est plus qu'une fois.
 
 ### 8. Un chargement par étapes, vérifié à la fin
 
@@ -175,13 +181,13 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 ### 11. « Aucune trace », jamais « pas de plan »
 
 - **Besoin :** dire l'état de chaque municipalité sans conclure plus que les données.
-- **Choix :** quatre états, calculés par la vue `analyses.etat_pga_eau` à partir des démarches
-  classées : PGA-Eau repéré (une démarche d'élaboration ou une étape), démarche liée repérée (plan
-  d'intervention, démarche voisine…), outil seulement, et aucune trace dans les exports chargés. Le
-  18 novembre 2026 : 10, 11, 5 et 1 255 municipalités. L'état « outil seulement » a été séparé des
-  démarches liées le 11 novembre 2026.
-- **Justification, notée à l'époque :** le commentaire de la vue, écrit dans `schema.sql` et
-  aujourd'hui dans `vues.sql` : « Un logiciel de gestion d'actifs n'est pas une démarche de plan :
+- **Choix :** quatre états, calculés à partir des démarches classées, dans
+  `barometre/requetes/etat_pga_eau.py` (décision 7) : PGA-Eau repéré (une démarche d'élaboration ou
+  une étape), démarche liée repérée (plan d'intervention, démarche voisine…), outil seulement, et
+  aucune trace dans les exports chargés. Le 18 novembre 2026 : 10, 11, 5 et 1 255 municipalités.
+  L'état « outil seulement » a été séparé des démarches liées le 11 novembre 2026.
+- **Justification, notée à l'époque :** le commentaire de l'ancienne vue `analyses.etat_pga_eau`,
+  écrit dans `schema.sql`, puis dans `vues.sql`, et repris dans `etat_pga_eau.py` : « Un logiciel de gestion d'actifs n'est pas une démarche de plan :
   il a son propre état. Jamais « pas de plan » : une partie des mandats ne passe pas par le SEAO. »
 - **Limites :** une démarche portée par une régie ou une MRC ne change l'état d'aucune
   municipalité ; la façon de la montrer reste à décider.
@@ -228,7 +234,7 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
   une régie ou une société comme une municipalité.
 - **Choix :** `regroupements.csv` donne chaque regroupement depuis 2025, avec sa source officielle,
   et la municipalité garde ses anciens codes. Les organismes non municipaux restent dans la base,
-  sans état sur la carte.
+  sans état du PGA-Eau : l'état se calcule pour chaque municipalité du répertoire.
 - **Justification, donnée aujourd'hui :** un contrat ne doit pas se perdre parce qu'une
   municipalité a été regroupée, et une régie n'a ni population ni contour de municipalité.
 - **Limites :** un contrat signé avant un regroupement est rattaché à la nouvelle municipalité, avec
@@ -241,16 +247,22 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 
 - **Besoin :** un code qu'une autre personne peut reprendre, comme l'a demandé le superviseur le
   11 novembre 2026.
-- **Choix :** les quatre commandes restent à la racine. Trois d'entre elles, `analyser_seao.py`,
-  `completer_contexte.py` et `charger_base.py`, ne font plus qu'enchaîner les étapes, et leur code
-  est rangé par sujet dans `barometre/`. Un test vérifie que `barometre/` n'importe jamais un
-  programme. L'API, `api.py`, est un programme de plus à la racine : elle lit la base avec les
-  classes de `barometre/modele/`.
+- **Choix :** les commandes restent à la racine. `analyser_seao.py`, `completer_contexte.py` et
+  `charger_base.py` ne font plus qu'enchaîner les étapes, et leur code est rangé par sujet dans
+  `barometre/` ; une quatrième, `exporter_carte.py`, est partie avec la carte (décision 20). Un test
+  vérifie que `barometre/` n'importe jamais un programme. L'API, `api.py`, est un programme de plus
+  à la racine : elle lit la base avec les classes de `barometre/modele/`. Depuis le 3 décembre 2026,
+  les calculs faits à la lecture de la BD (l'état du PGA-Eau, le contrat courant) sont à part, dans
+  `barometre/requetes/` : `modele/` déclare les tables, `requetes/` les lit. Le même jour, le code du
+  chargement resté dans `barometre/modele/` (`conversions.py`, `type_organisme` et les deux
+  `depuis_repertoire`) est passé dans `barometre/chargement/`, et `format_money` et `top`, qui ne
+  servaient qu'à l'analyse, dans `barometre/analyse/` : `modele/` déclare, `requetes/` lit,
+  `chargement/` écrit. Un test vérifie que `modele/` et `requetes/` ne dépendent d'aucune étape.
 - **Justification, notée à l'époque :** plan de restructuration du 12 novembre 2026 : rien ne change
   pour la personne qui lance les commandes.
-- **Limites :** `exporter_carte.py` garde encore ses traitements : il ne prend dans `barometre/` que
-  la connexion. Les trois autres réexportent encore les noms déplacés, pour les tests et les outils
-  qui les importent.
+- **Limites :** les trois programmes réexportent encore les noms déplacés, pour les tests et les
+  outils qui les importent. `empreinte` reste dans `utilitaires.py` : deux fichiers du chargement
+  s'en servent, et elle ne dépend d'aucune règle.
 
 ### 16. Une classe SQLModel par table
 
@@ -259,8 +271,10 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 - **Choix :** une classe SQLModel par table, dans `barometre/modele/`. Elle déclare les colonnes,
   leurs types PostgreSQL, les clés, les contraintes et les index, et `barometre/modele/structure.py`
   en tire les instructions de création. Les lignes s'écrivent toujours avec les mêmes requêtes, dans
-  la transaction du programme. `schema.sql` ne garde que ce qui vient avant les tables, et
-  `vues.sql` les vues.
+  la transaction du programme. `structure.py` crée aussi ce qui vient avant les tables : les
+  extensions, les quatre schémas et la configuration de recherche. Aucun fichier SQL ne reste : la
+  dernière vue est partie avec la carte (décisions 7 et 20). Les anciens `schema.sql` et `vues.sql`
+  sont retirés du dépôt ; Git les garde dans son historique.
 - **Alternative envisagée :** une `dataclass` par table, à côté de `schema.sql`, retenue le
   12 novembre 2026 ; SQLAlchemy avait alors été écarté.
 - **Justification, notée à l'époque :** le 12 novembre 2026, avec SQLAlchemy, il aurait fallu
@@ -269,16 +283,22 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
   primaires et étrangères déclarées avec les classes, et une connexion à Supabase par son adresse.
   La structure n'est plus écrite qu'une fois, dans les classes.
 - **Limites :** SQLModel ne vérifie pas un objet de table à sa création : la classe commune refuse
-  elle-même un champ manquant ou inconnu. Les vues restent écrites en SQL. La connexion se règle
-  encore par les variables `BAROMETRE_*`, pas par l'adresse que donne Supabase.
+  elle-même un champ manquant ou inconnu. Dans `structure.py`, les deux extensions et la
+  configuration de recherche restent écrites en SQL : SQLAlchemy n'a pas d'objet pour elles. La
+  connexion se règle encore par les variables `BAROMETRE_*`, pas par l'adresse que donne Supabase.
 
 ### 17. Des tests, et une restructuration vérifiée contre une référence
 
 - **Besoin :** changer l'organisation du code sans changer les résultats.
-- **Choix :** 206 tests sur de petits cas construits, sans les vrais exports ni la base ; une valeur
+- **Choix :** 218 tests sur de petits cas construits, sans les vrais exports ni la base ; une valeur
   attendue n'est jamais modifiée pour faire passer un test. La restructuration des 17 et 18 novembre
   2026 a été vérifiée lot par lot contre une exécution de référence, faite le 17 novembre sur le
-  commit `763ab78` puis figée : mêmes CSV, même base et même carte.
+  commit `763ab78` puis figée : mêmes CSV, même base et même carte. Le 3 décembre 2026, l'état
+  final (calculs dans `barometre/requetes/`, structure créée depuis le code, carte retirée, code du
+  chargement dans `barometre/chargement/`) a été vérifié de la même façon, en une seule fois :
+  mêmes CSV, mêmes données, mêmes calculs et mêmes réponses de l'API, à la création comme après
+  `--reinitialiser`. Les seules différences, annoncées d'avance, sont les cinq vues et la carte,
+  retirées.
 - **Justification, notée à l'époque :** plan de restructuration du 12 novembre 2026, et décision du
   17 novembre pour la référence.
 - **Limites :** les tests ne lisent pas les vrais exports. Les outils de la vérification par
@@ -286,6 +306,8 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 
 ### 18. La carte
 
+- **Retirée le 3 décembre 2026 :** on se concentre sur le back-end (décision 20). Ce qui suit
+  décrit la carte telle qu'elle était avant son retrait.
 - **Besoin :** voir d'un coup d'œil l'état de chaque municipalité.
 - **Choix :** `exporter_carte.py` lit la base (la vue `etat_pga_eau` et les démarches) et les
   contours officiels des municipalités, puis produit `carte/donnees.js`. Le navigateur lit ce
@@ -294,6 +316,8 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
   sur n'importe quel poste.
 - **Limites :** la carte montre la base au moment de l'export. Elle demande Internet pour Leaflet et
   le fond OpenStreetMap. Les contours, simplifiés à environ 300 m, viennent d'un service extérieur.
+  Elle lit encore la vue `etat_pga_eau`, alors que l'API calcule l'état dans le code : la même règle
+  est écrite deux fois (décision 7), jusqu'à ce qu'on traite la carte.
 
 ### 19. Le petit modèle de langage, mis de côté
 
@@ -308,3 +332,19 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
   8 novembre 2026).
 - **Limites :** un seul modèle, petit, avec des consignes peut-être pas assez claires ; un autre
   modèle reste à essayer.
+
+### 20. Se concentrer sur le back-end
+
+- **Besoin :** concentrer le travail sur ce que le CERIU reprendra : le chargement, la BD, les
+  calculs et l'API.
+- **Choix :** la carte est retirée du dépôt le 3 décembre 2026 : `exporter_carte.py`, le dossier
+  `carte/` et leurs tests. La dernière vue, `analyses.etat_pga_eau`, que seule la carte lisait, part
+  avec elle, et `vues.sql` avec la vue : la BD n'a plus aucune vue. L'état du PGA-Eau n'est plus
+  calculé que dans `barometre/requetes/etat_pga_eau.py`, que lit l'API. La chaîne s'arrête au
+  chargement.
+- **Justification, notée à l'époque :** on a décidé le 3 décembre 2026 de se concentrer sur le
+  back-end. La règle de l'état n'est plus écrite qu'une fois (décisions 7 et 18).
+- **Limites :** l'état ne se lit plus que par l'API ou par une requête. Une BD chargée avant ce
+  retrait garde ses vues jusqu'à `charger_base.py --reinitialiser`. Les contours déjà téléchargés
+  (`donnees_reference/contours_municipalites.geojson`) ne servent plus à aucun programme. Le site de
+  suivi garde l'historique de la carte, et Git ses fichiers.

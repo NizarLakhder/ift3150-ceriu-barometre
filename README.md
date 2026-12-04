@@ -11,7 +11,8 @@ Le projet mesure jusqu'où les données publiques permettent de suivre les déma
 d'actifs des municipalités québécoises, en commençant par le plan de gestion des actifs en eau
 (PGA-Eau). Il lit les exports du système électronique d'appel d'offres (SEAO), repère les appels
 d'offres et les contrats liés à la gestion des actifs en eau, range le tout dans une base PostgreSQL
-et prépare une carte de l'état de chaque municipalité.
+et en tire l'état de chaque municipalité, que donne une API en lecture seule. Le projet se concentre
+sur le back-end (décision 20 de [decisions.md](notes/decisions.md)).
 
 ## Ce que le projet dit, et ce qu'il ne dit pas
 
@@ -24,13 +25,13 @@ et prépare une carte de l'état de chaque municipalité.
   dossier repéré est classé à la main, avec sa source. Ce n'est pas un taux de détection.
 - **Une fiche n'est pas un contrat**, et aucun montant publié n'est une dépense payée.
 
-Avec les sept exports de 2026 chargés le 18 novembre 2026, sur 1 281 municipalités : 10 ont un
-PGA-Eau repéré dans le SEAO, 11 une démarche liée, 5 un outil seulement, et 1 255 aucune trace.
+Avec les sept exports de 2026 chargés le 18 novembre 2026, puis de nouveau le 3 décembre 2026, sur
+1 281 municipalités : 10 ont un PGA-Eau repéré dans le SEAO, 11 une démarche liée, 5 un outil
+seulement, et 1 255 aucune trace.
 
 ## Les sources de données
 
-Les programmes ne téléchargent rien d'autre que les contours de la carte : les fichiers se déposent
-à la main.
+Les programmes ne téléchargent rien : les fichiers se déposent à la main.
 
 - **Les exports du SEAO**, dans `donnees_seao/`, pris dans le jeu « Système électronique d'appel
   d'offres (SEAO) » de Données Québec :
@@ -43,9 +44,6 @@ Les programmes ne téléchargent rien d'autre que les contours de la carte : les
   et la
   [Stratégie québécoise d'économie d'eau potable 2019-2025](https://www.donneesquebec.ca/recherche/dataset/sqeep-2019-2025).
   Le tableau ci-dessous dit lesquels prendre.
-- **Les contours des municipalités**, que `exporter_carte.py` télécharge une fois depuis le service
-  web des découpages administratifs du ministère des Ressources naturelles et des Forêts, et range
-  dans `donnees_reference/contours_municipalites.geojson`.
 - **Les fichiers tenus à la main**, versionnés : `contexte_municipalites.csv` (le contexte de chaque
   organisme acheteur), `regroupements.csv` (les regroupements de municipalités, avec leur source
   officielle), `demarches.csv` (les dossiers classés à la main) et `config/regles_reperage.toml`
@@ -90,10 +88,11 @@ sur la page de chaque jeu (vérifié le 18 novembre 2026) : <https://www.donnees
         │
         ▼
  4. charger_base.py ───────► base PostgreSQL, vérifiée contre les CSV
-        │
-        ▼
- 5. exporter_carte.py ─────► carte/donnees.js, que carte/index.html affiche
 ```
+
+La chaîne s'arrête au chargement ; l'API lit ensuite la base (section « L'API »). Jusqu'au
+3 décembre 2026, une cinquième étape, `exporter_carte.py`, préparait une carte. Elle a été retirée :
+on se concentre sur le back-end : le chargement, la BD et l'API (décision 20).
 
 **Pourquoi deux analyses.** La première ajoute les organismes nouveaux à la fin de
 `contexte_municipalites.csv`, et écrit dans `sorties/<export>/a_enrichir.csv` les codes postaux que
@@ -113,16 +112,14 @@ incomplète (code 2). Les CSV servent aussi à consulter les résultats et à re
   sqlmodel pour les tables, rapidfuzz pour les noms proches, fastapi, uvicorn et httpx pour l'API,
   zensical pour le site seulement).
 - **PostgreSQL 13 ou plus récent** : c'est la version minimale, à cause des extensions qu'installe
-  `schema.sql` (décision 4 de [decisions.md](notes/decisions.md)). Versions essayées : 18, et
-  17 sur Supabase.
+  le chargement, `unaccent` et `pg_trgm` (décision 4 de [decisions.md](notes/decisions.md)).
+  Versions essayées : 18, et 17 sur Supabase.
 - **Une base PostgreSQL déjà créée, et la connexion configurée** : le chargement y crée les schémas
   et les tables. La section 1 du [guide](notes/lancer_le_projet.md) dit comment créer la base et
   son compte, où écrire le mot de passe et comment choisir le port (5433 par défaut, alors qu'une
   installation standard écoute sur 5432).
 - **Les fichiers de la section « Les sources de données »**, déposés dans `donnees_seao/` et
   `donnees_reference/`.
-- **Internet**, pour la carte seulement : `exporter_carte.py` télécharge une fois les contours des
-  municipalités, et la page de la carte charge Leaflet et le fond OpenStreetMap.
 
 ## Lancer la chaîne
 
@@ -157,10 +154,6 @@ au premier échec, `throw` arrête tout et dit quelle étape a échoué.
     # 4. Chargement dans PostgreSQL, puis vérification contre les CSV
     python charger_base.py
     if ($LASTEXITCODE -ne 0) { throw "Chargement : code $LASTEXITCODE (1 : échec ou écart ; 2 : vérification incomplète)." }
-
-    # 5. Données de la carte
-    python exporter_carte.py
-    if ($LASTEXITCODE -ne 0) { throw "Carte : échec." }
 }
 ```
 
@@ -199,10 +192,10 @@ l'eau) et liste dans `sorties/contexte_a_verifier.csv` les cas à trancher à la
 `sorties/fournisseurs_a_regrouper.csv`. La section 6 du guide décrit la base, avec des exemples de
 requêtes.
 
-**La carte.** `exporter_carte.py` lit la base, puis produit `carte/donnees.js`. Le navigateur lit
-ce fichier quand on ouvre `carte/index.html`, sans serveur. Chaque municipalité y prend la couleur
-de son état : PGA-Eau repéré, démarche liée, outil seulement ou aucune trace. Un champ de recherche
-retrouve une municipalité par son nom.
+**L'état de chaque municipalité** (PGA-Eau repéré, démarche liée, outil seulement ou aucune trace)
+n'est rangé dans aucune table : `barometre/requetes/etat_pga_eau.py` le calcule à chaque lecture, à
+partir des démarches classées à la main, et l'API le donne. La carte qui l'affichait a été retirée
+le 3 décembre 2026 (décision 20).
 
 ## L'API
 
@@ -218,37 +211,35 @@ sur `/docs`.
 | `/demarches` | les démarches classées à la main, filtrées par `classement` ou par `etat` |
 
 Les routes ne font que lire, et chaque connexion s'ouvre en lecture seule par défaut. Ce n'est pas un
-compte limité à la lecture : pour une mise en ligne, il faudra en créer un. Comme sur la carte,
-« aucune trace » veut dire aucune trace dans les exports chargés, pas « pas de plan ».
+compte limité à la lecture : pour une mise en ligne, il faudra en créer un. « Aucune trace » veut
+dire aucune trace dans les exports chargés, pas « pas de plan ».
 
 ## Le dépôt
 
 ```text
 ift3150-ceriu-barometre/
-├── analyser_seao.py             les quatre programmes de la chaîne,
+├── analyser_seao.py             les trois programmes de la chaîne,
 ├── completer_contexte.py        dans l'ordre où on les lance
 ├── charger_base.py
-├── exporter_carte.py
 ├── api.py                       l'API en lecture seule sur la base chargée
 ├── barometre/                   le code appelé par les programmes, rangé par sujet : analyse/,
-│                                contexte/, sources/, chargement/, modele/ (une classe SQLModel par
-│                                table, qui déclare sa structure, avec un commentaire par colonne),
-│                                les règles et la lecture de leur fichier, et utilitaires.py, les
-│                                petites fonctions partagées : texte, dates, montants, CSV
+│                                contexte/, sources/, modele/ (une classe SQLModel par table, qui
+│                                déclare sa structure, avec un commentaire par colonne), requetes/
+│                                (les calculs faits à la lecture de la BD), chargement/ (l'écriture
+│                                dans la BD), les règles et la lecture de leur fichier, et
+│                                utilitaires.py, les petites fonctions partagées : texte, dates,
+│                                montants, CSV
 ├── config/                      regles_reperage.toml, les règles de repérage, commentées
-├── schema.sql                   ce qui précède les tables : extensions, schémas, recherche
-├── vues.sql                     les vues de consultation
 ├── contexte_municipalites.csv   les fichiers tenus à la main
 ├── regroupements.csv
 ├── demarches.csv
-├── carte/                       la page de la carte, et donnees.js, produit par exporter_carte.py
 ├── tests/                       les tests
 ├── notes/                       le guide détaillé et les décisions
 ├── docs/                        le site de suivi, construit avec zensical.toml et publié par
 │                                .github/workflows/docs.yml
 ├── requirements.txt             les bibliothèques à installer
 ├── donnees_seao/                les exports du SEAO
-├── donnees_reference/           les fichiers du ministère et les contours
+├── donnees_reference/           les fichiers du ministère
 └── sorties/                     ce que les programmes écrivent
 ```
 
@@ -262,7 +253,7 @@ dont les sauvegardes du contexte.
 python -B -m unittest -v
 ```
 
-Les 206 tests portent sur de petits cas construits, sans les vrais exports ni la base. On peut les
+Les 218 tests portent sur de petits cas construits, sans les vrais exports ni la base. On peut les
 lancer seuls après un changement du code ou des règles de repérage ; le bloc de lancement commence
 aussi par eux.
 
