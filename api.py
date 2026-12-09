@@ -1,160 +1,46 @@
-"""L'API du baromètre, en lecture seule : les municipalités, l'état de leur PGA-Eau et les démarches classées.
+"""L'API du baromètre, en lecture seule : trouver une municipalité, lire sa fiche et ses contrats, trouver des
+municipalités de taille comparable, en comparer de deux à quatre, et savoir ce que couvrent les données chargées.
 
     python api.py          (http://127.0.0.1:8000 ; la documentation interactive est sur /docs)
 
-Quatre routes : une municipalité par son code, la liste des municipalités filtrée par région, MRC ou état, la
-répartition des quatre états, et les démarches classées à la main. Elles lisent la base avec les classes de
-barometre/modele/ (SQLModel) ; l'état de chaque municipalité est calculé dans barometre/requetes/etat_pga_eau.py.
+Ici, seulement les routes : leurs adresses, leurs paramètres et leurs codes d'erreur. Chaque route part d'une
+question qu'un employé municipal, une personne du CERIU ou un citoyen pourrait se poser. Les lectures sont dans
+barometre/requetes/depot.py, les règles de comparaison dans barometre/comparaison.py et les formats de réponse
+dans barometre/reponses.py.
 
-La base est celle du chargement : mêmes variables BAROMETRE_HOTE, BAROMETRE_PORT, BAROMETRE_BASE et
+La BD est celle du chargement : mêmes variables BAROMETRE_HOTE, BAROMETRE_PORT, BAROMETRE_BASE et
 BAROMETRE_COMPTE ; le mot de passe vient de pgpass.conf, jamais du code. Les routes ne font que lire, et
 chaque connexion s'ouvre en lecture seule par défaut. Ce n'est pas un compte limité à la lecture : pour une
-mise en ligne, il faudra en créer un. Les montants sont rendus en texte, pour garder les cents exacts.
+mise en ligne, il faudra en créer un et vérifier ses droits. Les montants et les décimaux sont rendus en texte,
+pour garder leurs chiffres exacts.
 """
 
 import os
-from datetime import date
-from decimal import Decimal
+import re
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query
-from pydantic import BaseModel
-from sqlalchemy import URL, func, select
+from sqlalchemy import URL
 from sqlmodel import Session, create_engine
 
-from barometre.modele.analyses import CLASSEMENT_DEMARCHE, ETAT_DEMARCHE, Demarche
-from barometre.modele.organismes import Organisme
-from barometre.modele.seao import Dossier
-from barometre.modele.territoire import Mrc, Municipalite, Region
-from barometre.requetes.etat_pga_eau import ETAT_PGA_EAU, ETATS
+from barometre.comparaison import (CRITERES, FACTEUR_MAX, FACTEUR_PAR_DEFAUT, LIMITE_MAX, DemandeInvalide,
+                                   MunicipalitesIntrouvables, NomsNonResolus, comparables, comparer, resoudre_noms)
+from barometre.modele.analyses import CLASSEMENT_DEMARCHE, ETAT_DEMARCHE
+from barometre.reponses import (Comparables, Comparaison, DemarcheLue, FicheMunicipalite, NombreParEtat, PageContrats,
+                                PageMunicipalites, Sources)
+from barometre.requetes import contrat_courant, donnees_chargees
+from barometre.requetes.depot import Depot
+from barometre.requetes.etat_pga_eau import ETATS, RAPPEL
 
-# Le texte d'un état, ramené à son mot court (pga, liee, outil ou aucune).
-CODES_ETATS = {libelle: code for code, libelle in ETATS.items()}
 # Les routes ne font que lire, et chaque connexion s'ouvre en lecture seule par défaut. Ce n'est pas un compte
 # limité à la lecture : pour une mise en ligne, il faudra en créer un.
 OPTIONS_DE_CONNEXION = {"connect_timeout": 10, "options": "-c default_transaction_read_only=on"}
-
-
-class EtatMunicipalite(BaseModel):
-    """Une municipalité du répertoire et l'état de son PGA-Eau dans les exports chargés (jamais « pas de plan »)."""
-
-    code_geographique: str
-    nom: str
-    designation: str
-    population: int | None
-    region_code: str
-    mrc_code: str | None
-    etat: str                    # pga, liee, outil ou aucune
-    etat_libelle: str            # le texte de l'état, comme « aucune trace dans les exports chargés »
-    nb_dossiers_pga_eau: int
-    nb_dossiers_lies: int
-    nb_outils: int
-    derniere_date: date | None   # la dernière attribution, à défaut la dernière publication
-
-
-class DemarcheLue(BaseModel):
-    """Une démarche classée à la main dans demarches.csv, avec son organisme et son dossier du SEAO."""
-
-    demarche_id: int
-    organisme: str
-    code_geographique: str | None  # la municipalité de l'organisme, s'il en est une
-    plan: str
-    classement: str
-    etat: str
-    date_attribution: date | None
-    date_publication: date | None
-    montant: Decimal | None      # montant attribué, recopié de l'avis ; ce n'est pas une dépense payée
-    ocid: str | None             # le dossier du SEAO
-    lien: str | None
-    source: str
-
-
-class FicheMunicipalite(EtatMunicipalite):
-    """Une municipalité, son territoire et ses démarches."""
-
-    region: str
-    mrc: str | None
-    superficie_km2: Decimal | None
-    demarches: list[DemarcheLue]
-
-
-class PageMunicipalites(BaseModel):
-    """Une page de la liste des municipalités : total trouvé, et les municipalités de la page."""
-
-    total: int
-    limite: int
-    decalage: int
-    municipalites: list[EtatMunicipalite]
-
-
-class NombreParEtat(BaseModel):
-    """Le nombre de municipalités dans un état."""
-
-    etat: str
-    libelle: str
-    nombre: int
-
-
-def etat_de(ligne):
-    """Une ligne de ETAT_PGA_EAU, avec le mot court de son état."""
-    valeurs = dict(ligne._mapping)
-    return {**valeurs, "etat": CODES_ETATS[valeurs["etat"]], "etat_libelle": valeurs["etat"]}
-
-
-class Depot:
-    """Les lectures de l'API, dans une session ouverte en lecture seule."""
-
-    def __init__(self, session):
-        self.session = session
-
-    def municipalite(self, code):
-        """La fiche d'une municipalité, ou None si son code n'est pas dans le répertoire."""
-        ligne = self.session.exec(select(ETAT_PGA_EAU).where(ETAT_PGA_EAU.c.code_geographique == code)).first()
-        if ligne is None:
-            return None
-        municipalite = self.session.get(Municipalite, code)
-        mrc = self.session.get(Mrc, municipalite.mrc_code) if municipalite.mrc_code else None
-        return {**etat_de(ligne), "region": self.session.get(Region, municipalite.region_code).nom,
-                "mrc": mrc.nom if mrc else None, "superficie_km2": municipalite.superficie_km2,
-                "demarches": self.demarches(code_geographique=code)}
-
-    def municipalites(self, region=None, mrc=None, etat=None, limite=50, decalage=0):
-        """(nombre trouvé, municipalités de la page), dans l'ordre des codes géographiques."""
-        requete = select(ETAT_PGA_EAU)
-        for colonne, valeur in ((ETAT_PGA_EAU.c.region_code, region), (ETAT_PGA_EAU.c.mrc_code, mrc),
-                                (ETAT_PGA_EAU.c.etat, ETATS[etat] if etat else None)):
-            if valeur is not None:
-                requete = requete.where(colonne == valeur)
-        total = self.session.exec(select(func.count()).select_from(requete.subquery())).one()[0]
-        lignes = self.session.exec(requete.order_by(ETAT_PGA_EAU.c.code_geographique).limit(limite).offset(decalage)).all()
-        return total, [etat_de(ligne) for ligne in lignes]
-
-    def etats(self):
-        """Le nombre de municipalités dans chacun des quatre états, même nul. Un état inconnu est une erreur."""
-        comptes = dict(self.session.exec(select(ETAT_PGA_EAU.c.etat, func.count()).group_by(ETAT_PGA_EAU.c.etat)).all())
-        inconnus = set(comptes) - set(CODES_ETATS)
-        if inconnus:
-            raise ValueError(f"état inconnu dans ETAT_PGA_EAU : {sorted(inconnus)}")
-        return [{"etat": code, "libelle": libelle, "nombre": comptes.get(libelle, 0)} for code, libelle in ETATS.items()]
-
-    def demarches(self, classement=None, etat=None, code_geographique=None):
-        """Les démarches classées à la main, dans l'ordre de leur numéro."""
-        requete = (select(Demarche, Organisme.nom, Organisme.code_geographique, Dossier.ocid)
-                   .join(Organisme, Demarche.organisme_id == Organisme.organisme_id)
-                   .outerjoin(Dossier, Demarche.dossier_id == Dossier.dossier_id))
-        for colonne, valeur in ((Demarche.classement, classement), (Demarche.etat, etat),
-                                (Organisme.code_geographique, code_geographique)):
-            if valeur is not None:
-                requete = requete.where(colonne == valeur)
-        return [{"demarche_id": d.demarche_id, "organisme": nom, "code_geographique": code, "plan": d.plan,
-                 "classement": d.classement, "etat": d.etat, "date_attribution": d.date_attribution,
-                 "date_publication": d.date_publication, "montant": d.montant, "ocid": ocid, "lien": d.lien,
-                 "source": d.source}
-                for d, nom, code, ocid in self.session.exec(requete.order_by(Demarche.demarche_id)).all()]
+CODE = r"^\d{5}$"        # un code géographique : cinq chiffres
+REGION = r"^\d{2}$"      # un code de région : deux chiffres
 
 
 def adresse_de_la_base():
-    """L'adresse de la base, sans mot de passe : psycopg le lit dans pgpass.conf."""
+    """L'adresse de la BD, sans mot de passe : psycopg le lit dans pgpass.conf."""
     return URL.create("postgresql+psycopg", username=os.environ.get("BAROMETRE_COMPTE", "barometre"),
                       host=os.environ.get("BAROMETRE_HOTE", "localhost"),
                       port=int(os.environ.get("BAROMETRE_PORT", "5433")),
@@ -178,50 +64,167 @@ def obtenir_depot():
         yield Depot(session)
 
 
-app = FastAPI(title="API du baromètre CERIU", version="1",
+def erreur_http(erreur):
+    """Une erreur des règles de comparaison, traduite en code HTTP : 404 pour une municipalité introuvable, 422
+    pour une demande incohérente ou un nom ambigu (avec les candidates)."""
+    if isinstance(erreur, NomsNonResolus):
+        return HTTPException(status_code=422 if erreur.ambigus else 404, detail=erreur.detail())
+    if isinstance(erreur, MunicipalitesIntrouvables):
+        return HTTPException(status_code=404, detail=str(erreur))
+    return HTTPException(status_code=422, detail=str(erreur))
+
+
+app = FastAPI(title="API du baromètre CERIU", version="2",
               description="Lecture seule. L'état d'une municipalité vient des démarches repérées dans les exports du SEAO "
-                          "chargés : « aucune trace » ne veut pas dire « pas de plan ».")
+                          "chargés : « aucune trace » ne veut pas dire « pas de plan ». Les comparaisons sont descriptives : "
+                          "aucun classement des municipalités.")
 
 
 @app.get("/")
 def accueil():
     """Les routes de l'API et sa documentation."""
-    return {"documentation": "/docs", "routes": ["/municipalites/{code}", "/municipalites", "/etats", "/demarches"]}
-
-
-@app.get("/municipalites/{code}", response_model=FicheMunicipalite)
-def lire_municipalite(code: str = Path(pattern=r"^\d{5}$", description="code géographique, à cinq chiffres"),
-                      depot: Depot = Depends(obtenir_depot)):
-    """Une municipalité par son code géographique : territoire, état du PGA-Eau et démarches."""
-    fiche = depot.municipalite(code)
-    if fiche is None:
-        raise HTTPException(status_code=404, detail=f"Aucune municipalité de code {code} dans le répertoire.")
-    return fiche
+    return {"documentation": "/docs",
+            "routes": ["/municipalites", "/municipalites/{code}", "/municipalites/{code}/comparables",
+                       "/municipalites/{code}/contrats", "/comparaison", "/etats", "/demarches", "/sources"]}
 
 
 @app.get("/municipalites", response_model=PageMunicipalites)
-def lister_municipalites(region: str | None = Query(None, pattern=r"^\d{2}$", description="code de la région, comme 05"),
-                         mrc: str | None = Query(None, max_length=10, description="code de la MRC, comme AR790"),
-                         etat: Literal[tuple(ETATS)] | None = Query(None, description="pga, liee, outil ou aucune"),
-                         limite: int = Query(50, ge=1, le=2000), decalage: int = Query(0, ge=0),
-                         depot: Depot = Depends(obtenir_depot)):
-    """Les municipalités, filtrées par région, MRC ou état, par pages."""
-    total, municipalites = depot.municipalites(region, mrc, etat, limite, decalage)
-    return {"total": total, "limite": limite, "decalage": decalage, "municipalites": municipalites}
+def lister_municipalites(
+        nom: str | None = Query(None, min_length=1, max_length=100,
+                                description="une partie du nom, sans tenir compte de la casse ni des accents, comme mascouche"),
+        population_min: int | None = Query(None, ge=0, description="population municipale (décrétée) minimale, comprise"),
+        population_max: int | None = Query(None, ge=0, description="population municipale (décrétée) maximale, comprise"),
+        region: str | None = Query(None, pattern=REGION, description="code de la région, comme 14"),
+        mrc: str | None = Query(None, max_length=10, description="code de la MRC, comme AR640"),
+        etat: Literal[tuple(ETATS)] | None = Query(None, description="état du repérage : pga, liee, outil ou aucune"),
+        limite: int = Query(50, ge=1, le=2000), decalage: int = Query(0, ge=0),
+        depot: Depot = Depends(obtenir_depot)):
+    """Besoin : « Je travaille à Mascouche ou j'y habite : je connais son nom, pas son code géographique. »
+
+    Les municipalités dont le nom contient le texte donné, filtrées aussi par population municipale, région, MRC
+    ou état du repérage, par pages, avec le nombre total trouvé. Chaque résultat donne son code, sa région et sa
+    MRC, pour distinguer les homonymes."""
+    if nom is not None and not nom.strip():
+        raise HTTPException(status_code=422, detail="Le nom cherché est vide.")
+    if population_min is not None and population_max is not None and population_min > population_max:
+        raise HTTPException(status_code=422, detail=f"population_min ({population_min}) est plus grande que "
+                                                    f"population_max ({population_max}).")
+    total, municipalites = depot.municipalites(region=region, mrc=mrc, etat=etat, nom=nom, population_min=population_min,
+                                               population_max=population_max, limite=limite, decalage=decalage)
+    return {"total": total, "limite": limite, "decalage": decalage, "municipalites": municipalites, "rappel": RAPPEL}
+
+
+@app.get("/municipalites/{code}", response_model=FicheMunicipalite)
+def lire_municipalite(code: str = Path(pattern=CODE, description="code géographique, à cinq chiffres"),
+                      depot: Depot = Depends(obtenir_depot)):
+    """Besoin : « Où en est ma municipalité ? » Sa fiche : territoire, état du PGA-Eau dans les exports chargés et
+    démarches classées."""
+    fiche = depot.municipalite(code)
+    if fiche is None:
+        raise HTTPException(status_code=404, detail=f"Aucune municipalité de code {code} dans le répertoire.")
+    return {**fiche, "rappel": RAPPEL}
+
+
+@app.get("/municipalites/{code}/comparables", response_model=Comparables)
+def trouver_comparables(
+        code: str = Path(pattern=CODE, description="code géographique de la municipalité de départ"),
+        critere: Literal[tuple(CRITERES)] = Query(
+            description="population_municipale ou population_desservie : obligatoire, jamais remplacé par l'autre"),
+        facteur: float = Query(FACTEUR_PAR_DEFAUT, gt=1, le=FACTEUR_MAX,
+                               description="2 : de la moitié au double de la valeur de départ"),
+        limite: int = Query(10, ge=1, le=LIMITE_MAX, description="municipalités rendues au plus"),
+        meme_region: bool = Query(False, description="seulement la région de la municipalité de départ"),
+        depot: Depot = Depends(obtenir_depot)):
+    """Besoin : « Je cherche des exemples à une échelle comparable à ma municipalité : comparer Mascouche à Montréal
+    n'est pas forcément pertinent. »
+
+    Les municipalités dont la population (municipale ou desservie, au choix) est entre la valeur de départ divisée
+    par le facteur et multipliée par lui, de la plus proche à la moins proche, puis par code. Règle provisoire, à
+    valider avec le CERIU. Sans valeur de départ utilisable, rien n'est calculé, et la réponse dit pourquoi."""
+    try:
+        return comparables(depot, code, critere, facteur=facteur, limite=limite, meme_region=meme_region)
+    except (DemandeInvalide, MunicipalitesIntrouvables) as erreur:
+        raise erreur_http(erreur) from erreur
+
+
+@app.get("/municipalites/{code}/contrats", response_model=PageContrats)
+def lister_contrats(code: str = Path(pattern=CODE, description="code géographique, à cinq chiffres"),
+                    eau: bool | None = Query(None, description="true : seulement les contrats dont la fiche parle d'eau, "
+                                                               "un filet large ; false : les autres"),
+                    limite: int = Query(50, ge=1, le=500), decalage: int = Query(0, ge=0),
+                    depot: Depot = Depends(obtenir_depot)):
+    """Besoin : « J'habite Mascouche : quels contrats ma municipalité a-t-elle publiés, et lesquels touchent l'eau ? »
+
+    Les contrats des organismes de la municipalité, chacun dans sa dernière version, les plus récemment signés
+    d'abord : dates, montant et devise, fournisseur, dossier et lien vers l'avis. Un contrat lié à l'eau n'est pas
+    un PGA-Eau, et un montant n'est pas une dépense payée."""
+    page = depot.contrats(code, eau=eau, limite=limite, decalage=decalage)
+    if page is None:
+        raise HTTPException(status_code=404, detail=f"Aucune municipalité de code {code} dans le répertoire.")
+    return {**page, "limite": limite, "decalage": decalage, "eau": eau, "filtre_eau": contrat_courant.FILTRE_EAU,
+            "remarques": list(contrat_courant.REMARQUES), "rappel": RAPPEL}
+
+
+@app.get("/comparaison", response_model=Comparaison)
+def comparer_des_municipalites(
+        codes: list[str] | None = Query(None, description="de 2 à 4 codes géographiques : codes=64015&codes=66142"),
+        noms: list[str] | None = Query(None, description="ou de 2 à 4 noms exacts, sans tenir compte de la casse ni "
+                                                         "des accents : noms=Mascouche&noms=Dollard-des-Ormeaux"),
+        depot: Depot = Depends(obtenir_depot)):
+    """Besoin : « Au CERIU, je veux comparer plusieurs municipalités ; employé municipal, je veux situer la mienne. »
+
+    De deux à quatre municipalités côte à côte, dans l'ordre demandé : région, MRC, état du repérage, démarches,
+    puis la population municipale, la population desservie et la longueur du réseau, chacune avec son unité, son
+    année, sa source et le statut de chaque valeur. Par codes ou par noms, jamais les deux. Un nom inconnu donne
+    404 ; un nom porté par plusieurs municipalités donne 422, avec les candidates. Aucun classement."""
+    if (codes is None) == (noms is None):
+        raise HTTPException(status_code=422, detail="Donner soit des codes, soit des noms, et pas les deux.")
+    if codes is not None:
+        mal_formes = [code for code in codes if not re.fullmatch(CODE, code)]
+        if mal_formes:
+            raise HTTPException(status_code=422, detail=f"Code géographique mal formé (cinq chiffres) : {', '.join(mal_formes)}.")
+    elif any(not nom.strip() for nom in noms):
+        raise HTTPException(status_code=422, detail="Un des noms est vide.")
+    try:
+        return comparer(depot, codes if codes is not None else resoudre_noms(depot, noms))
+    except (DemandeInvalide, MunicipalitesIntrouvables, NomsNonResolus) as erreur:
+        raise erreur_http(erreur) from erreur
 
 
 @app.get("/etats", response_model=list[NombreParEtat])
-def repartir_les_etats(depot: Depot = Depends(obtenir_depot)):
-    """Le nombre de municipalités dans chacun des quatre états."""
-    return depot.etats()
+def repartir_les_etats(region: str | None = Query(None, pattern=REGION, description="code de la région, comme 14"),
+                       mrc: str | None = Query(None, max_length=10, description="code de la MRC, comme AR640"),
+                       depot: Depot = Depends(obtenir_depot)):
+    """Besoin : « Au CERIU, combien de municipalités de cette région présentent des traces de démarches dans les
+    données chargées ? »
+
+    Le nombre de municipalités dans chacun des quatre états, pour tout le Québec, une région ou une MRC. Pour la
+    liste de ces municipalités, voir /municipalites?etat=..."""
+    return [{**ligne, "remarque": RAPPEL if ligne["etat"] == "aucune" else None}
+            for ligne in depot.etats(region=region, mrc=mrc)]
 
 
 @app.get("/demarches", response_model=list[DemarcheLue])
 def lister_demarches(classement: Literal[tuple(CLASSEMENT_DEMARCHE.enums)] | None = None,
-                     etat: Literal[tuple(ETAT_DEMARCHE.enums)] | None = None,
+                     etat: Literal[tuple(ETAT_DEMARCHE.enums)] | None = Query(
+                         None, description="état de la démarche, comme mandat_attribue : ce n'est pas l'état du "
+                                           "repérage d'une municipalité (pga, liee, outil, aucune)"),
+                     code_geographique: str | None = Query(None, pattern=CODE,
+                                                           description="seulement les démarches de cette municipalité"),
                      depot: Depot = Depends(obtenir_depot)):
-    """Les démarches classées à la main, filtrées par classement ou par état."""
-    return depot.demarches(classement=classement, etat=etat)
+    """Besoin : « Au CERIU, quelles démarches ont été repérées et classées, et où en sont-elles ? »
+
+    Les démarches classées à la main, filtrées par classement, par état de la démarche ou par municipalité."""
+    return depot.demarches(classement=classement, etat=etat, code_geographique=code_geographique)
+
+
+@app.get("/sources", response_model=Sources)
+def decrire_les_sources(depot: Depot = Depends(obtenir_depot)):
+    """Besoin : « Au CERIU, sur quelles données repose cette réponse, et qu'est-ce qui manque ? »
+
+    Les exports du SEAO chargés, avec la période de leurs publications et les dates de leurs fiches, les périodes
+    couvertes et manquantes, et les fichiers de référence."""
+    return {**depot.sources(), "remarques": list(donnees_chargees.REMARQUES), "rappel": RAPPEL}
 
 
 if __name__ == "__main__":

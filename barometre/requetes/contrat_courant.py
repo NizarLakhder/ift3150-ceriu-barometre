@@ -3,7 +3,8 @@
 Elle remplace la vue analyses.contrat_courant, avec la même règle. Quand on charge plusieurs exports, un même
 contrat revient dans plusieurs fiches de son dossier : on ne garde que la version la plus récente, pour le compter
 une seule fois. Le numéro de fiche (release_id) est un horodatage à 14 chiffres : l'ordre alphabétique est aussi
-l'ordre du temps. Rien n'est exécuté ici : charger_base.py compte ces contrats à la fin du chargement.
+l'ordre du temps. Rien n'est exécuté ici : charger_base.py compte ces contrats à la fin du chargement, et l'API lit
+ceux d'une municipalité (barometre/requetes/depot.py).
 """
 
 from sqlalchemy import func
@@ -34,6 +35,17 @@ CONTRAT_COURANT = (select(*(colonne for colonne in VERSIONS.c if colonne.name !=
                    .subquery("contrat_courant"))
 
 NOMBRE = select(func.count()).select_from(CONTRAT_COURANT)
+
+# Le filtre eau des contrats, et ce qu'un contrat ne dit pas : repris dans les réponses de l'API.
+FILTRE_EAU = ("eau=true garde les contrats dont la fiche parle d'eau (lie_eau) : le mot « eau » ou « eaux », ou un mot "
+              "clé comme « aqueduc » ou « égout », dans le titre ou les libellés UNSPSC (config/regles_reperage.toml, "
+              "[lie_eau]). C'est volontairement trop large : une seule classification suffit, comme « Camion-citerne à "
+              "eau pour la lutte contre les incendies ». eau=false garde les autres.")
+REMARQUES = ("Un contrat lié à l'eau n'est pas un PGA-Eau : les PGA-Eau repérés sont dans les démarches "
+             "(/municipalites/{code} et /demarches).",
+             "Le montant est celui publié pour le contrat : ce n'est pas une dépense payée.",
+             "Chaque contrat est donné dans sa dernière version, celle de la fiche la plus récente de son dossier.",
+             "Seuls les exports du SEAO chargés sont lus (voir /sources) ; un contrat peut y avoir été signé bien avant.")
 
 
 def requete_du_nombre():

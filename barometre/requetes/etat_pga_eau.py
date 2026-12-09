@@ -3,8 +3,8 @@
 ETAT_PGA_EAU est une requête, pas une table : PostgreSQL l'exécute à chaque lecture. L'API la filtre, la compte et
 la découpe en pages comme une table. Jamais « pas de plan » : une partie des mandats ne passe pas par le SEAO.
 
-Elle remplace la vue analyses.etat_pga_eau, avec la même règle : la vue est partie avec la carte, hors du mandat
-(décision 20 de notes/decisions.md). La règle n'est donc plus écrite qu'ici.
+Elle remplace la vue analyses.etat_pga_eau, avec la même règle : la vue est partie avec la carte, quand on s'est
+concentré sur le back-end (décision 20 de notes/decisions.md). La règle n'est donc plus écrite qu'ici.
 """
 
 from sqlalchemy import and_, case, func
@@ -18,6 +18,9 @@ from barometre.modele.territoire import Municipalite
 # mot court que rend l'API ; le texte est celui de l'ancienne vue.
 ETATS = {"pga": "PGA-Eau repéré dans le SEAO", "liee": "démarche liée repérée dans le SEAO",
          "outil": "outil seulement repéré dans le SEAO", "aucune": "aucune trace dans les exports chargés"}
+# Ce que l'état « aucune » ne dit pas, repris dans les réponses de l'API.
+RAPPEL = ("« aucune trace dans les exports chargés » ne veut pas dire « pas de plan » : seuls les exports chargés "
+          "sont lus, et une partie des mandats ne passe pas par le SEAO.")
 # Seul le plan PGA-Eau compte ici.
 PLAN = "pga_eau"
 # L'élaboration du plan, ou une étape faite pour lui, comme les inspections de Sherbrooke : « PGA-Eau repéré ».
