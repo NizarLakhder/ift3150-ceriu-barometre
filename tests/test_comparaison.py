@@ -1,4 +1,4 @@
-"""Tests des règles de comparaison (barometre/comparaison.py) : statuts des valeurs, résolution des noms,
+"""Tests des règles de comparaison (barometre/api/comparaison.py) : statuts des valeurs, résolution des noms,
 comparaison de deux à quatre municipalités et municipalités comparables.
 
 Commande : python -B -m unittest -v tests.test_comparaison
@@ -12,12 +12,12 @@ from decimal import Decimal
 
 from sqlmodel import Session
 
-from barometre import comparaison
-from barometre.comparaison import (CHIFFRES_CLES, LONGUEUR_RESEAU, POPULATION_DESSERVIE, POPULATION_MUNICIPALE,
+from barometre.api import comparaison
+from barometre.api.comparaison import (CHIFFRES_CLES, LONGUEUR_RESEAU, POPULATION_DESSERVIE, POPULATION_MUNICIPALE,
                                    DemandeInvalide, MunicipalitesIntrouvables, NomsNonResolus, comparables, comparer,
                                    couverture, decimal_simple, resoudre_noms, valeur_de)
-from barometre.requetes.depot import Depot
-from barometre.requetes.etat_pga_eau import RAPPEL
+from barometre.bd.requetes.depot import Depot
+from barometre.bd.requetes.etat_pga_eau import RAPPEL
 from tests.bd_de_test import inserer, nouvelle_bd, remplir_exemple, taire_les_decimaux_de_sqlite
 
 

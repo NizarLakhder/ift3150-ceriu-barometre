@@ -6,10 +6,10 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from barometre.analyse.fiche import analyse_release
-from barometre.chargement.conversions import code_de, nombre, texte
-from barometre.chargement.territoire import noter_fichier_reference
+from barometre.bd.chargement.conversions import code_de, nombre, texte
+from barometre.bd.chargement.territoire import noter_fichier_reference
 from barometre.chemins import DEMARCHES_CSV
-from barometre.modele.analyses import Demarche, FicheClassee
+from barometre.bd.modele.analyses import Demarche, FicheClassee
 
 
 def version_des_regles():
@@ -21,7 +21,7 @@ def version_des_regles():
     fichiers sont pris dans l'ordre de leur chemin, chacun précédé de ce chemin, et leurs fins de ligne
     sont ramenées à LF : la même version donne la même empreinte sous Windows comme ailleurs.
     """
-    racine = Path(__file__).resolve().parents[2]  # la racine du projet, au-dessus de barometre/chargement/
+    racine = Path(__file__).resolve().parents[3]  # la racine du projet, au-dessus de barometre/bd/chargement/
     explicites = [racine / "analyser_seao.py", racine / "config" / "regles_reperage.toml"]
     manquants = [f.relative_to(racine).as_posix() for f in explicites if not f.is_file()]
     if manquants:

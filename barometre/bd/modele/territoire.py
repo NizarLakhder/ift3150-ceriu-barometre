@@ -1,7 +1,7 @@
 """Les cinq tables du territoire : fichiers de référence, régions, MRC, municipalités, indicateurs d'eau.
 
 Le répertoire du ministère et la Stratégie québécoise d'économie d'eau potable. Une classe par table du schéma
-territoire, avec ses colonnes, ses clés et ses contraintes. Le chargement (barometre/chargement/territoire.py)
+territoire, avec ses colonnes, ses clés et ses contraintes. Le chargement (barometre/bd/chargement/territoire.py)
 lit chaque ligne du répertoire du MAMH, décide quoi écrire et garde ses contrôles ; charger_base.py décide des
 transactions.
 """
@@ -13,7 +13,7 @@ from sqlalchemy import CHAR, CheckConstraint, DateTime, Identity, Index, SmallIn
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Field
 
-from barometre.modele.table import Table, genere
+from barometre.bd.modele.table import Table, genere
 
 
 class FichierReference(Table, table=True):

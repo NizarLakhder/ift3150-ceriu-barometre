@@ -5,11 +5,11 @@ from datetime import date
 
 from psycopg.types.json import Jsonb
 
-from barometre.chargement.conversions import entier, instant, nombre, texte
-from barometre.chargement.fournisseurs import charger_fournisseurs
-from barometre.chargement.organismes import organisme_de
-from barometre.modele.organismes import Acheteur
-from barometre.modele.seao import (Attribution, Classification, Contrat, Dossier, Fiche, FicheClassification, FicheFichier,
+from barometre.bd.chargement.conversions import entier, instant, nombre, texte
+from barometre.bd.chargement.fournisseurs import charger_fournisseurs
+from barometre.bd.chargement.organismes import organisme_de
+from barometre.bd.modele.organismes import Acheteur
+from barometre.bd.modele.seao import (Attribution, Classification, Contrat, Dossier, Fiche, FicheClassification, FicheFichier,
                                    FichierSource, Nomenclature, Soumissionnaire)
 from barometre.sources.seao import decrire_export, get_municipal_buyer_party, validate_identifiers
 from barometre.utilitaires import clean_org_name, clean_text, date_from_release_id, empreinte

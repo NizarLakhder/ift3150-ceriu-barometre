@@ -1,4 +1,4 @@
-"""Tests de la dernière version de chaque contrat (barometre/requetes/contrat_courant.py) et de son compte en fin de
+"""Tests de la dernière version de chaque contrat (barometre/bd/requetes/contrat_courant.py) et de son compte en fin de
 chargement.
 
 Commande : python -B -m unittest -v tests.test_contrat_courant
@@ -17,7 +17,7 @@ from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.pool import StaticPool
 
 import charger_base
-from barometre.requetes.contrat_courant import CONTRAT_COURANT, NOMBRE, requete_du_nombre
+from barometre.bd.requetes.contrat_courant import CONTRAT_COURANT, NOMBRE, requete_du_nombre
 
 TABLES = ("CREATE TABLE seao.dossier (dossier_id INTEGER PRIMARY KEY, ocid TEXT NOT NULL UNIQUE)",
           "CREATE TABLE seao.fiche (fiche_id INTEGER PRIMARY KEY, dossier_id INTEGER NOT NULL, release_id TEXT NOT NULL, "

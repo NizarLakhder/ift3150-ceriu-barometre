@@ -21,9 +21,9 @@ from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session
 
 import api
-from barometre.comparaison import (ANNEE_EAU, CHIFFRES_CLES, LONGUEUR_RESEAU, POPULATION_DESSERVIE, NomsNonResolus,
+from barometre.api.comparaison import (ANNEE_EAU, CHIFFRES_CLES, LONGUEUR_RESEAU, POPULATION_DESSERVIE, NomsNonResolus,
                                    comparables, comparer, couverture, resoudre_noms, valeur_de)
-from barometre.requetes.depot import Depot
+from barometre.bd.requetes.depot import Depot
 from tests.bd_de_test import sans_accents
 
 # Les lignes de la Stratégie de chaque municipalité, pour l'année des données sur l'eau.

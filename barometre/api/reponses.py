@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from barometre.comparaison import STATUTS
+from barometre.api.comparaison import STATUTS
 
 Statut = Literal[STATUTS]
 Nombre = int | Decimal | None   # un entier, un décimal (rendu en texte) ou rien

@@ -10,9 +10,9 @@ concentré sur le back-end (décision 20 de notes/decisions.md). La règle n'est
 from sqlalchemy import and_, case, func
 from sqlmodel import select
 
-from barometre.modele.analyses import Demarche
-from barometre.modele.organismes import Organisme
-from barometre.modele.territoire import Municipalite
+from barometre.bd.modele.analyses import Demarche
+from barometre.bd.modele.organismes import Organisme
+from barometre.bd.modele.territoire import Municipalite
 
 # Les quatre états, du plus fort au plus faible : une municipalité prend le premier qui s'applique. La clé est le
 # mot court que rend l'API ; le texte est celui de l'ancienne vue.

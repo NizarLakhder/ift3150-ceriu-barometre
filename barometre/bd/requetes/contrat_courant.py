@@ -4,14 +4,14 @@ Elle remplace la vue analyses.contrat_courant, avec la même règle. Quand on ch
 contrat revient dans plusieurs fiches de son dossier : on ne garde que la version la plus récente, pour le compter
 une seule fois. Le numéro de fiche (release_id) est un horodatage à 14 chiffres : l'ordre alphabétique est aussi
 l'ordre du temps. Rien n'est exécuté ici : charger_base.py compte ces contrats à la fin du chargement, et l'API lit
-ceux d'une municipalité (barometre/requetes/depot.py).
+ceux d'une municipalité (barometre/bd/requetes/depot.py).
 """
 
 from sqlalchemy import func
 from sqlmodel import select
 
-from barometre.modele.seao import Attribution, Contrat, Dossier, Fiche, IdentifiantFournisseur
-from barometre.modele.structure import DIALECTE
+from barometre.bd.modele.seao import Attribution, Contrat, Dossier, Fiche, IdentifiantFournisseur
+from barometre.bd.modele.structure import DIALECTE
 
 # Le rang de chaque version d'un contrat (même dossier, même numéro), 1 pour celle de la fiche la plus récente.
 # La vue utilisait DISTINCT ON, propre à PostgreSQL ; row_number() donne le même choix et marche aussi sous SQLite.

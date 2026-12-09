@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 import api
-from barometre.requetes.depot import Depot
+from barometre.bd.requetes.depot import Depot
 from tests.bd_de_test import nouvelle_bd, remplir_contrats_et_sources, remplir_exemple, taire_les_decimaux_de_sqlite
 
 POINTE_CLAIRE = {"code_geographique": "66097", "nom": "Pointe-Claire", "designation": "Ville", "population": 31380,

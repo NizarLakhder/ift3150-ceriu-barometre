@@ -1,6 +1,6 @@
 """Les tables du SEAO : les exports chargés, les fiches et ce qu'elles publient, les fournisseurs.
 
-Le chargement (barometre/chargement/exports.py et fournisseurs.py) lit les exports, regroupe les
+Le chargement (barometre/bd/chargement/exports.py et fournisseurs.py) lit les exports, regroupe les
 fournisseurs et garde ses contrôles ; ces classes décrivent les lignes et les écrivent. Comme avant, une
 ligne déjà en base est gardée telle quelle (DO NOTHING), sauf pour les exports, les fournisseurs et leurs
 identifiants : un doublon y arrête l'export (CONFLIT = None). Seules ces deux premières tables rendent les
@@ -15,7 +15,7 @@ from sqlalchemy import CheckConstraint, Computed, DateTime, Identity, Index, Tex
 from sqlalchemy.dialects.postgresql import ARRAY, ENUM, JSONB, TSVECTOR
 from sqlmodel import Field
 
-from barometre.modele.table import Table, genere
+from barometre.bd.modele.table import Table, genere
 
 # Les listes fermées du standard OCDS 1.1, que suit le SEAO, dans l'ordre : releaseTag, tenderStatus, method,
 # procurementCategory, awardStatus, contractStatus. Les codes gardent leur orthographe.

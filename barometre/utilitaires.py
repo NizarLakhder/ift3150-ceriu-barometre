@@ -1,7 +1,7 @@
 """
 Petites fonctions partagées par plusieurs étapes : nettoyer un texte, lire une date
 ou un montant, écrire un CSV, calculer l'empreinte d'un fichier. Les règles du
-baromètre sont dans barometre/regles.py.
+baromètre sont dans barometre/reperage/regles.py.
 """
 
 import csv

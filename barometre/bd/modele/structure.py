@@ -1,8 +1,8 @@
 """La structure de la BD, créée depuis le code : extensions, schémas et recherche, puis les types énumérés, les
-tables et les index que déclarent les classes de barometre/modele/.
+tables et les index que déclarent les classes de barometre/bd/modele/.
 
 instructions() les donne dans l'ordre d'exécution, chaque objet après ce dont il a besoin. Rien n'est exécuté ici :
-barometre/chargement/base_de_donnees.py exécute ces instructions dans la transaction du chargement.
+barometre/bd/chargement/base_de_donnees.py exécute ces instructions dans la transaction du chargement.
 """
 
 from sqlalchemy.dialects.postgresql import psycopg
@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql.named_types import CreateEnumType
 from sqlalchemy.schema import CreateIndex, CreateSchema, CreateTable
 from sqlmodel import SQLModel
 
-from barometre.modele import analyses, organismes, seao, territoire
+from barometre.bd.modele import analyses, organismes, seao, territoire
 
 # Les extensions restent écrites en SQL : SQLAlchemy n'a pas d'objet pour elles. unaccent retire les accents, pg_trgm
 # compare des noms proches (index organisme_nom_proche et municipalite_nom_proche). IF NOT EXISTS : --reinitialiser

@@ -634,6 +634,8 @@ Trois demandes pour la suite :
           chaque export et les périodes manquantes
     - [x] Les nouvelles routes testées sur une petite base de données de test, puis vérifiées sur la
           base de données de vérification ; les routes existantes rendent les mêmes réponses
+    - [x] Le dossier `barometre/` rangé par rôle : les règles de repérage dans `reperage/`, tout ce
+          qui touche la base de données dans `bd/`, et le code de l'API, hors des routes, dans `api/`
 
 ### Décisions et ajustements
 - Une valeur manquante, un zéro publié et une municipalité publiée en plusieurs lignes restent
@@ -641,6 +643,8 @@ Trois demandes pour la suite :
 - La comparaison reste descriptive : aucun classement, aucun score
 - On a décidé d'une règle simple pour les municipalités comparables, de la moitié au double ; elle
   reste à valider avec le CERIU
+- On a décidé de ranger le code par rôle, dans un lot à part des nouvelles routes : les commandes ne
+  changent pas, et des tests vérifient ce que chaque dossier a le droit d'importer
 
 ### Prochaines étapes
 

@@ -1,4 +1,4 @@
-"""Tests du calcul de l'état du PGA-Eau (barometre/requetes/etat_pga_eau.py).
+"""Tests du calcul de l'état du PGA-Eau (barometre/bd/requetes/etat_pga_eau.py).
 
 Commande : python -B -m unittest -v tests.test_etat_pga_eau
 
@@ -15,7 +15,7 @@ from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.pool import StaticPool
 
-from barometre.requetes.etat_pga_eau import ETAT_PGA_EAU, ETATS
+from barometre.bd.requetes.etat_pga_eau import ETAT_PGA_EAU, ETATS
 
 TABLES = ("CREATE TABLE territoire.municipalite (code_geographique TEXT PRIMARY KEY, nom TEXT NOT NULL, "
           "designation TEXT NOT NULL, population INTEGER, region_code TEXT NOT NULL, mrc_code TEXT)",

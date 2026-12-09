@@ -1,10 +1,10 @@
 # Règles de repérage du baromètre : ce que l'on cherche dans les fiches du SEAO.
 #
 # Ce fichier ne contient que des valeurs. La préparation du texte, l'ordre des tests et les classements
-# renvoyés restent dans barometre/regles.py : les champs « preparation » les décrivent, mais les modifier
+# renvoyés restent dans barometre/reperage/regles.py : les champs « preparation » les décrivent, mais les modifier
 # ne change rien au comportement.
 #
-# Il est lu et validé au premier usage d'une règle (barometre/configuration.py) : une clé manquante ou
+# Il est lu et validé au premier usage d'une règle (barometre/reperage/configuration.py) : une clé manquante ou
 # inconnue, un motif vide ou invalide, un mot en majuscules ou avec une apostrophe courbe arrêtent le
 # programme avec un message qui dit quoi corriger.
 #

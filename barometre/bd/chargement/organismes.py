@@ -1,9 +1,9 @@
 """Les organismes de contexte_municipalites.csv et leurs identifiants d'acheteur (« OP-… »)."""
 
-from barometre.chargement.conversions import texte
+from barometre.bd.chargement.conversions import texte
 from barometre.chemins import CONTEXT_SOURCE_CSV
 from barometre.contexte.fichier import COLONNES_CONTEXTE, lire_contexte
-from barometre.modele.organismes import Acheteur, Organisme
+from barometre.bd.modele.organismes import Acheteur, Organisme
 
 
 def type_organisme(code, municipalites, mrc):

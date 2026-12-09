@@ -1,6 +1,6 @@
 """Les deux tables des organismes : qui achète, et à quel territoire il correspond.
 
-Le chargement (barometre/chargement/organismes.py) lit le contexte, décide du type de chaque organisme
+Le chargement (barometre/bd/chargement/organismes.py) lit le contexte, décide du type de chaque organisme
 d'après le répertoire et garde ses contrôles ; ces classes décrivent les lignes et les écrivent.
 """
 
@@ -8,7 +8,7 @@ from sqlalchemy import CHAR, CheckConstraint, Identity, Index, Text
 from sqlalchemy.dialects.postgresql import ENUM
 from sqlmodel import Field
 
-from barometre.modele.table import Table, genere
+from barometre.bd.modele.table import Table, genere
 
 # Municipalité, MRC ou communauté métropolitaine, ou organisme non municipal (régie, société de transport,
 # office d'habitation...).

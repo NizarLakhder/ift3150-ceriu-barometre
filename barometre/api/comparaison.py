@@ -1,7 +1,7 @@
 """Les règles de comparaison des municipalités, sans BD : les chiffres clés, le statut de chaque valeur, la
 résolution des noms et la règle des municipalités comparables.
 
-Les données viennent du Depot (barometre/requetes/depot.py), passé en paramètre : comparer, comparables et
+Les données viennent du Depot (barometre/bd/requetes/depot.py), passé en paramètre : comparer, comparables et
 resoudre_noms sont les services qu'appellent les routes d'api.py. Une erreur de la demande devient une exception
 d'ici, qu'api.py traduit en code HTTP.
 
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
 
-from barometre.requetes.etat_pga_eau import RAPPEL
+from barometre.bd.requetes.etat_pga_eau import RAPPEL
 
 # L'année des données sur l'eau chargées, celle des fichiers *_classe_2024.csv de la Stratégie. Leur dictionnaire
 # dit pourtant « Année de la stratégie (2023) » : on garde l'année des fichiers, et le désaccord est signalé.

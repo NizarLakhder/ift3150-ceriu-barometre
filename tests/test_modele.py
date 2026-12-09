@@ -1,4 +1,4 @@
-"""Tests des classes de tables (barometre/modele/) : chacune décrit sa table, et la même écriture qu'avant.
+"""Tests des classes de tables (barometre/bd/modele/) : chacune décrit sa table, et la même écriture qu'avant.
 
 Aucune connexion : une doublure de connexion note la requête et les valeurs passées à executemany. La structure
 que les classes créent est comparée à la base de référence hors des tests (catalogue de PostgreSQL).
@@ -21,14 +21,14 @@ from sqlalchemy import ARRAY, CHAR, Boolean, Date, DateTime, Enum, Integer, Nume
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 
 import charger_base
-from barometre.chargement import organismes as chargement_organismes
-from barometre.chargement.territoire import mrc_depuis_repertoire, municipalite_depuis_repertoire
-from barometre.modele.analyses import Demarche, FicheClassee
-from barometre.modele.organismes import Acheteur, Organisme
-from barometre.modele.seao import (Attribution, Classification, Contrat, Dossier, Fiche, FicheClassification, FicheFichier,
+from barometre.bd.chargement import organismes as chargement_organismes
+from barometre.bd.chargement.territoire import mrc_depuis_repertoire, municipalite_depuis_repertoire
+from barometre.bd.modele.analyses import Demarche, FicheClassee
+from barometre.bd.modele.organismes import Acheteur, Organisme
+from barometre.bd.modele.seao import (Attribution, Classification, Contrat, Dossier, Fiche, FicheClassification, FicheFichier,
                                    FichierSource, Fournisseur, IdentifiantFournisseur, Nomenclature, Soumissionnaire)
-from barometre.modele.structure import tables
-from barometre.modele.territoire import FichierReference, IndicateurEau, Mrc, Municipalite, Region
+from barometre.bd.modele.structure import tables
+from barometre.bd.modele.territoire import FichierReference, IndicateurEau, Mrc, Municipalite, Region
 from tests.test_charger_base import MATAGAMI
 CLASSES = (FichierReference, Region, Mrc, Municipalite, IndicateurEau, Organisme, Acheteur, FicheClassee, Demarche,
            FichierSource, Nomenclature, Classification, Fournisseur, IdentifiantFournisseur, Dossier, Fiche,
@@ -197,7 +197,7 @@ class TableTests(unittest.TestCase):
 
 
 class TerritoireTests(unittest.TestCase):
-    """La lecture d'une ligne du répertoire du MAMH, dans barometre/chargement/territoire.py."""
+    """La lecture d'une ligne du répertoire du MAMH, dans barometre/bd/chargement/territoire.py."""
 
     def test_une_municipalite_lue_dans_le_repertoire(self):
         ligne = {"mcode": " 66097 ", "munnom": " Pointe-Claire ", "mdes": "Ville", "mpopul": "31380", "msuperf": "34.5",

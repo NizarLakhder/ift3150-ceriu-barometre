@@ -64,7 +64,7 @@ def instant(valeur):
 
 
 # Libellés d'analyser_seao.py et de demarches.csv, et leur code dans les types
-# énumérés de barometre/modele/analyses.py. Un libellé absent arrête le chargement.
+# énumérés de barometre/bd/modele/analyses.py. Un libellé absent arrête le chargement.
 CODES = {
     "nature_transaction": {"achat": "achat", "subvention ou contribution": "subvention_ou_contribution",
                            "vente d'immeuble": "vente_immeuble", "partenariat": "partenariat"},

@@ -17,8 +17,8 @@ from unittest.mock import MagicMock, patch
 
 import analyser_seao
 import charger_base
-from barometre import configuration
-from barometre.regles import regles
+from barometre.reperage import configuration
+from barometre.reperage.regles import regles
 
 RACINE = Path(__file__).resolve().parent.parent
 
@@ -146,7 +146,7 @@ class ImportsTests(unittest.TestCase):
     """Importer un programme ne lit pas les règles : api.py n'en dépend pas."""
 
     def test_importer_les_programmes_ne_lit_pas_les_regles(self):
-        code = ("import barometre.configuration as c\n"
+        code = ("import barometre.reperage.configuration as c\n"
                 "def interdit(*args, **kwargs):\n"
                 "    raise AssertionError('règles lues pendant un import')\n"
                 "c.charger_regles = interdit\n"

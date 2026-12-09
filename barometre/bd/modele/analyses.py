@@ -1,8 +1,8 @@
 """Les deux tables des analyses : le classement de chaque fiche et les démarches classées à la main.
 
-Le chargement (barometre/chargement/analyses.py) calcule les valeurs (règles de repérage, codes
+Le chargement (barometre/bd/chargement/analyses.py) calcule les valeurs (règles de repérage, codes
 permis, dossiers et fournisseurs) et garde ses contrôles ; ces classes décrivent les lignes et les écrivent.
-Les calculs faits à la lecture de la BD (l'état du PGA-Eau, le contrat courant) sont dans barometre/requetes/.
+Les calculs faits à la lecture de la BD (l'état du PGA-Eau, le contrat courant) sont dans barometre/bd/requetes/.
 """
 
 from datetime import date, datetime
@@ -12,12 +12,12 @@ from sqlalchemy import DateTime, Identity, Numeric, Text, text
 from sqlalchemy.dialects.postgresql import ENUM
 from sqlmodel import Field
 
-from barometre.modele.table import Table, genere
+from barometre.bd.modele.table import Table, genere
 
 # La nature d'une transaction selon les règles d'analyser_seao.py.
 NATURE_TRANSACTION = ENUM("achat", "subvention_ou_contribution", "vente_immeuble", "partenariat",
                           name="nature_transaction", schema="analyses")
-# Les familles du repérage large (voir gestion_actifs_eau dans barometre/regles.py).
+# Les familles du repérage large (voir gestion_actifs_eau dans barometre/reperage/regles.py).
 FAMILLE_ACTIFS_EAU = ENUM("pga_eau", "outil", "etape", "plan_intervention", "gestion_actifs",
                           name="famille_actifs_eau", schema="analyses")
 # Le plan visé par une démarche : le PGA-Eau pour l'instant. Les autres plans du baromètre, comme le plan climat,

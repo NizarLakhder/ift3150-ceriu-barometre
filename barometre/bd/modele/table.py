@@ -1,9 +1,9 @@
 """La classe commune des tables de la base, en SQLModel : une colonne = un champ, et l'écriture des lignes.
 
 Une classe de table décrit sa table PostgreSQL : type, case vide permise, clés, contraintes et index sont
-déclarés sur ses champs, et barometre/modele/structure.py en tire les instructions qui créent la base. Elle
+déclarés sur ses champs, et barometre/bd/modele/structure.py en tire les instructions qui créent la base. Elle
 ne contrôle pas les valeurs : SQLModel ne valide pas une classe de table, et les contrôles restent dans le
-chargement (barometre/chargement/) et dans la base. Seule la demande est vérifiée, avant toute requête : les
+chargement (barometre/bd/chargement/) et dans la base. Seule la demande est vérifiée, avant toute requête : les
 champs donnés à la création, comme pour une dataclass, le mode de conflit, les colonnes à mettre à jour
 (verifier_mises_a_jour) et la colonne des numéros rendus (verifier_numero). Elle n'ouvre jamais de connexion
 et ne valide jamais de transaction : elle écrit dans celle de l'appelant.

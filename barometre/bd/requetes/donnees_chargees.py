@@ -10,8 +10,8 @@ from datetime import timedelta
 from sqlalchemy import func
 from sqlmodel import select
 
-from barometre.modele.seao import Fiche, FicheFichier, FichierSource
-from barometre.modele.territoire import FichierReference
+from barometre.bd.modele.seao import Fiche, FicheFichier, FichierSource
+from barometre.bd.modele.territoire import FichierReference
 
 UN_JOUR = timedelta(days=1)
 

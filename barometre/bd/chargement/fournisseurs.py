@@ -1,6 +1,6 @@
 """Les fournisseurs : les identifiants FO regroupés par NEQ, écrits en base, et les noms en double à vérifier."""
 
-from barometre.modele.seao import Fournisseur, IdentifiantFournisseur
+from barometre.bd.modele.seao import Fournisseur, IdentifiantFournisseur
 
 
 def completer(infos, lecture):

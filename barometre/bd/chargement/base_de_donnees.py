@@ -7,7 +7,7 @@ import os
 
 import psycopg
 
-from barometre.modele.structure import instructions
+from barometre.bd.modele.structure import instructions
 
 
 def connecter():
@@ -21,7 +21,7 @@ def connecter():
 def preparer_schemas(connexion, reinitialiser):
     """Efface les quatre schémas si on le demande, puis crée toute la structure si le schéma seao manque.
 
-    Dans l'ordre, les instructions de barometre/modele/structure.py : extensions, schémas, recherche, types
+    Dans l'ordre, les instructions de barometre/bd/modele/structure.py : extensions, schémas, recherche, types
     énumérés, tables, index. La base de données elle-même existe déjà. Rien n'est validé ici :
     executer_chargement fait le commit.
     """
@@ -31,4 +31,4 @@ def preparer_schemas(connexion, reinitialiser):
     if connexion.execute("SELECT to_regnamespace('seao')").fetchone()[0] is None:
         for instruction in instructions():
             connexion.execute(instruction)
-        print("Schémas et tables créés (barometre/modele/structure.py).")
+        print("Schémas et tables créés (barometre/bd/modele/structure.py).")

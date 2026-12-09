@@ -3,10 +3,10 @@ municipalités de taille comparable, en comparer de deux à quatre, et savoir ce
 
     python api.py          (http://127.0.0.1:8000 ; la documentation interactive est sur /docs)
 
-Ici, seulement les routes : leurs adresses, leurs paramètres et leurs codes d'erreur. Chaque route part d'une
-question qu'un employé municipal, une personne du CERIU ou un citoyen pourrait se poser. Les lectures sont dans
-barometre/requetes/depot.py, les règles de comparaison dans barometre/comparaison.py et les formats de réponse
-dans barometre/reponses.py.
+Ici, les routes (leurs adresses, leurs paramètres et leurs codes d'erreur), la connexion à la BD et le lancement.
+Chaque route part d'une question qu'un employé municipal, une personne du CERIU ou un citoyen pourrait se poser.
+Le reste du code de l'API est dans barometre/ : les lectures dans barometre/bd/requetes/depot.py, les règles de
+comparaison dans barometre/api/comparaison.py et les formats de réponse dans barometre/api/reponses.py.
 
 La BD est celle du chargement : mêmes variables BAROMETRE_HOTE, BAROMETRE_PORT, BAROMETRE_BASE et
 BAROMETRE_COMPTE ; le mot de passe vient de pgpass.conf, jamais du code. Les routes ne font que lire, et
@@ -23,14 +23,14 @@ from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from sqlalchemy import URL
 from sqlmodel import Session, create_engine
 
-from barometre.comparaison import (CRITERES, FACTEUR_MAX, FACTEUR_PAR_DEFAUT, LIMITE_MAX, DemandeInvalide,
+from barometre.api.comparaison import (CRITERES, FACTEUR_MAX, FACTEUR_PAR_DEFAUT, LIMITE_MAX, DemandeInvalide,
                                    MunicipalitesIntrouvables, NomsNonResolus, comparables, comparer, resoudre_noms)
-from barometre.modele.analyses import CLASSEMENT_DEMARCHE, ETAT_DEMARCHE
-from barometre.reponses import (Comparables, Comparaison, DemarcheLue, FicheMunicipalite, NombreParEtat, PageContrats,
+from barometre.bd.modele.analyses import CLASSEMENT_DEMARCHE, ETAT_DEMARCHE
+from barometre.api.reponses import (Comparables, Comparaison, DemarcheLue, FicheMunicipalite, NombreParEtat, PageContrats,
                                 PageMunicipalites, Sources)
-from barometre.requetes import contrat_courant, donnees_chargees
-from barometre.requetes.depot import Depot
-from barometre.requetes.etat_pga_eau import ETATS, RAPPEL
+from barometre.bd.requetes import contrat_courant, donnees_chargees
+from barometre.bd.requetes.depot import Depot
+from barometre.bd.requetes.etat_pga_eau import ETATS, RAPPEL
 
 # Les routes ne font que lire, et chaque connexion s'ouvre en lecture seule par défaut. Ce n'est pas un compte
 # limité à la lecture : pour une mise en ligne, il faudra en créer un.

@@ -1,6 +1,6 @@
 """Une petite BD SQLite en mémoire, pour tester les lectures de l'API avec de vraies requêtes.
 
-Elle a les tables lues par barometre/requetes/depot.py, avec seulement les colonnes utiles, dans des schémas du
+Elle a les tables lues par barometre/bd/requetes/depot.py, avec seulement les colonnes utiles, dans des schémas du
 même nom que dans PostgreSQL. unaccent, une extension de PostgreSQL, y est remplacée par une fonction Python qui
 retire les accents des noms. Ce qui est propre à PostgreSQL se vérifie dans tests/test_postgresql.py.
 

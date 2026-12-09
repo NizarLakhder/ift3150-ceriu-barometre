@@ -193,7 +193,7 @@ l'eau) et liste dans `sorties/contexte_a_verifier.csv` les cas à trancher à la
 requêtes.
 
 **L'état de chaque municipalité** (PGA-Eau repéré, démarche liée, outil seulement ou aucune trace)
-n'est rangé dans aucune table : `barometre/requetes/etat_pga_eau.py` le calcule à chaque lecture, à
+n'est rangé dans aucune table : `barometre/bd/requetes/etat_pga_eau.py` le calcule à chaque lecture, à
 partir des démarches classées à la main, et l'API le donne. La carte qui l'affichait a été retirée
 le 3 décembre 2026 (décision 20).
 
@@ -201,7 +201,9 @@ le 3 décembre 2026 (décision 20).
 
 Une fois la BD chargée, `python api.py` sert une API en lecture seule sur
 <http://127.0.0.1:8000>, avec la même connexion que le chargement. Sa documentation interactive est
-sur `/docs`.
+sur `/docs`. Le fichier `api.py`, à la racine, contient encore les routes et le lancement ; le reste
+du code de l'API est rangé dans `barometre/api/` (les règles de comparaison, sans FastAPI, et les
+formats de réponse) et dans `barometre/bd/requetes/` (les lectures de la BD).
 
 | Route | Ce qu'elle rend |
 |---|---|
@@ -230,15 +232,23 @@ ift3150-ceriu-barometre/
 ├── analyser_seao.py             les trois programmes de la chaîne,
 ├── completer_contexte.py        dans l'ordre où on les lance
 ├── charger_base.py
-├── api.py                       l'API en lecture seule sur la base chargée
-├── barometre/                   le code appelé par les programmes, rangé par sujet : analyse/,
-│                                contexte/, sources/, modele/ (une classe SQLModel par table, qui
-│                                déclare sa structure, avec un commentaire par colonne), requetes/
-│                                (les calculs faits à la lecture de la BD et les lectures de l'API),
-│                                chargement/ (l'écriture dans la BD), comparaison.py (les règles de
-│                                comparaison de l'API), reponses.py (ses formats de réponse), les
-│                                règles et la lecture de leur fichier, et utilitaires.py, les
-│                                petites fonctions partagées : texte, dates, montants, CSV
+├── api.py                       l'API en lecture seule sur la BD chargée : ses routes et son
+│                                lancement
+├── barometre/                   le code appelé par les programmes, rangé par rôle :
+│   ├── chemins.py               les dossiers et les fichiers du projet
+│   ├── utilitaires.py           les petites fonctions partagées : texte, dates, montants, CSV
+│   ├── sources/                 la lecture des fichiers publiés (SEAO, MAMH), sans rien décider
+│   ├── reperage/                les règles de repérage et la lecture de leur fichier
+│   ├── analyse/                 l'analyse d'un export, pour analyser_seao.py
+│   ├── contexte/                le fichier de contexte, complété par completer_contexte.py
+│   ├── bd/                      tout ce qui touche la BD :
+│   │   ├── modele/              déclare les tables : une classe SQLModel par table, avec un
+│   │   │                        commentaire par colonne
+│   │   ├── chargement/          les remplit, pour charger_base.py
+│   │   └── requetes/            les lit : l'état du PGA-Eau, le contrat courant et les
+│   │                            lectures de l'API
+│   └── api/                     le reste de l'API : les règles de comparaison, sans FastAPI,
+│                                et les formats de réponse
 ├── config/                      regles_reperage.toml, les règles de repérage, commentées
 ├── donnees/                     les fichiers tenus à la main : contexte_municipalites.csv,
 │                                regroupements.csv et demarches.csv
@@ -262,7 +272,7 @@ dont les sauvegardes du contexte.
 python -B -m unittest -v
 ```
 
-Les 325 tests portent sur de petits cas construits, sans les vrais exports ni la BD chargée : les
+Les 329 tests portent sur de petits cas construits, sans les vrais exports ni la BD chargée : les
 lectures de l'API passent par une petite BD SQLite en mémoire (`tests/bd_de_test.py`). On peut les
 lancer seuls après un changement du code ou des règles de repérage ; le bloc de lancement commence
 aussi par eux. Onze d'entre eux, dans `tests/test_postgresql.py`, lisent une BD PostgreSQL chargée,

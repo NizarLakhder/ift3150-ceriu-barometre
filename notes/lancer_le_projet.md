@@ -52,7 +52,7 @@ le 3 décembre 2026 avec la version actuelle du code, les programmes ont affich�
 | Analyse | 8 971, 7 476, 7 000, 1 561, 2 033, 2 181 et 1 521 fiches municipales, dans l'ordre des exports ci-dessus ; aucun organisme nouveau |
 | Complément du contexte | 1 042 organismes ; 2 cas à trancher à la main (deux régies au nom mal écrit) ; 106 organismes non municipaux |
 | Chargement | 28 611 fiches ; 33 démarches ; « Exports comparés : 7/7 » et « Validation complète : aucun écart avec les CSV » ; 0 dossier à classer ; 91 groupes de fournisseurs à vérifier ; code 0 |
-| Tests | 218 tests réussis le 3 décembre 2026 ; le 8 décembre, avec les nouvelles routes de l'API, 325 tests, dont 11 ignorés sans `BAROMETRE_TEST_PG=1` (section 6) |
+| Tests | 218 tests réussis le 3 décembre 2026 ; le 8 décembre, avec les nouvelles routes de l'API puis le rangement de `barometre/`, 329 tests, dont 11 ignorés sans `BAROMETRE_TEST_PG=1` (section 6) |
 
 Avec les mêmes fichiers, ces nombres servent de point de comparaison. Chaque programme les affiche
 à la fin. L'état des municipalités se lit ensuite par l'API (`python api.py`, route `/etats`) : sur
@@ -93,8 +93,8 @@ Les programmes signalent ces cas ; une personne les tranche.
 
 ## 4. Modifier la structure
 
-Les tables sont déclarées par les classes de `barometre/modele/` : colonnes, types, clés,
-contraintes et index. `barometre/modele/structure.py` crée aussi ce qui vient avant elles
+Les tables sont déclarées par les classes de `barometre/bd/modele/` : colonnes, types, clés,
+contraintes et index. `barometre/bd/modele/structure.py` crée aussi ce qui vient avant elles
 (extensions, schémas, recherche sans accents). La BD n'a aucune vue (décision 7). Un commentaire ne
 demande rien. Après un changement de structure (une table, une colonne, un type, une contrainte),
 lancer `python charger_base.py --reinitialiser` : un chargement normal ne crée la structure que si
@@ -137,11 +137,11 @@ n'annule rien non plus : les données chargées restent en base.
 | `seao` | les exports chargés et les fiches, découpées en tables : dossier, fiche, attribution, contrat, fournisseur… |
 | `analyses` | le classement des fiches et les démarches classées à la main |
 
-Chaque colonne est commentée dans sa classe, dans `barometre/modele/`. L'état du PGA-Eau de chaque
-municipalité n'est rangé dans aucune table : `barometre/requetes/etat_pga_eau.py` le calcule à la
+Chaque colonne est commentée dans sa classe, dans `barometre/bd/modele/`. L'état du PGA-Eau de chaque
+municipalité n'est rangé dans aucune table : `barometre/bd/requetes/etat_pga_eau.py` le calcule à la
 lecture, et l'API en lecture seule (`python api.py`, voir le README) le donne, avec les démarches.
 
-Les lectures de l'API sont dans `barometre/requetes/depot.py`. Leurs tests passent par une petite BD
+Les lectures de l'API sont dans `barometre/bd/requetes/depot.py`. Leurs tests passent par une petite BD
 SQLite ; ce que SQLite ne fait pas comme PostgreSQL (`unaccent`, décimaux exacts, dates avec leur
 fuseau, lecture seule) se vérifie sur une BD chargée, en lecture seule, avec la connexion de la
 section 1 :

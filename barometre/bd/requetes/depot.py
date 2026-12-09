@@ -1,23 +1,23 @@
 """Les lectures de l'API, dans une session ouverte en lecture seule : chaque méthode du Depot rend des dictionnaires.
 
 Ici, on ne fait que lire : les filtres, les comptes et les pages se font dans la requête. Les routes sont dans
-api.py, les formats de réponse dans barometre/reponses.py et les règles de comparaison dans
-barometre/comparaison.py.
+api.py, les formats de réponse dans barometre/api/reponses.py et les règles de comparaison dans
+barometre/api/comparaison.py.
 
 Les noms se comparent sans tenir compte de la casse ni des accents, avec lower(unaccent(...)) : unaccent est
-une extension de PostgreSQL, créée par barometre/modele/structure.py. Les tests SQLite en déclarent une
+une extension de PostgreSQL, créée par barometre/bd/modele/structure.py. Les tests SQLite en déclarent une
 équivalente.
 """
 
 from sqlalchemy import func, select
 
-from barometre.modele.analyses import Demarche, FicheClassee
-from barometre.modele.organismes import Acheteur, Organisme
-from barometre.modele.seao import Dossier, Fiche, Fournisseur
-from barometre.modele.territoire import IndicateurEau, Mrc, Municipalite, Region
-from barometre.requetes.contrat_courant import CONTRAT_COURANT
-from barometre.requetes.etat_pga_eau import ETAT_PGA_EAU, ETATS
-from barometre.requetes.donnees_chargees import EXPORTS, FICHIERS_DE_REFERENCE, periodes
+from barometre.bd.modele.analyses import Demarche, FicheClassee
+from barometre.bd.modele.organismes import Acheteur, Organisme
+from barometre.bd.modele.seao import Dossier, Fiche, Fournisseur
+from barometre.bd.modele.territoire import IndicateurEau, Mrc, Municipalite, Region
+from barometre.bd.requetes.contrat_courant import CONTRAT_COURANT
+from barometre.bd.requetes.etat_pga_eau import ETAT_PGA_EAU, ETATS
+from barometre.bd.requetes.donnees_chargees import EXPORTS, FICHIERS_DE_REFERENCE, periodes
 
 # Le texte d'un état, ramené à son mot court (pga, liee, outil ou aucune).
 CODES_ETATS = {libelle: code for code, libelle in ETATS.items()}

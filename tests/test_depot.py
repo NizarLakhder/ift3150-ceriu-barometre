@@ -1,4 +1,4 @@
-"""Tests des lectures de l'API (barometre/requetes/depot.py), avec de vraies requêtes sur une BD de test.
+"""Tests des lectures de l'API (barometre/bd/requetes/depot.py), avec de vraies requêtes sur une BD de test.
 
 Commande : python -B -m unittest -v tests.test_depot
 
@@ -12,9 +12,9 @@ from decimal import Decimal
 
 from sqlmodel import Session
 
-from barometre.requetes.depot import Depot
-from barometre.requetes.donnees_chargees import periodes
-from barometre.requetes.etat_pga_eau import ETATS
+from barometre.bd.requetes.depot import Depot
+from barometre.bd.requetes.donnees_chargees import periodes
+from barometre.bd.requetes.etat_pga_eau import ETATS
 from tests.bd_de_test import nouvelle_bd, remplir_contrats_et_sources, remplir_exemple, taire_les_decimaux_de_sqlite
 
 APOSTROPHE_COURBE = chr(0x2019)

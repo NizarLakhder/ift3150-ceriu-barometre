@@ -1,6 +1,6 @@
 """Lecture et validation de config/regles_reperage.toml, le fichier des règles de repérage.
 
-barometre.regles lit ce fichier au premier usage d'une règle, jamais à l'import : un programme qui
+barometre.reperage.regles lit ce fichier au premier usage d'une règle, jamais à l'import : un programme qui
 n'utilise aucune règle, comme api.py, ne dépend pas de lui. Une erreur lève
 ConfigurationInvalide, avec un message qui nomme le fichier, la clé et ce qu'il faut corriger ; ce sont
 les programmes (analyser_seao.py, charger_base.py) qui l'affichent et s'arrêtent.
@@ -10,7 +10,8 @@ import re
 import sys
 from pathlib import Path
 
-FICHIER_REGLES = Path(__file__).resolve().parent.parent / "config" / "regles_reperage.toml"
+# La racine du projet est au-dessus de barometre/reperage/.
+FICHIER_REGLES = Path(__file__).resolve().parents[2] / "config" / "regles_reperage.toml"
 PYTHON_MINIMUM = (3, 11)       # tomllib arrive avec Python 3.11
 VERSION_ATTENDUE = 1
 

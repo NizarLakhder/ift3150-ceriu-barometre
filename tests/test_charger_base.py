@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal
 
 import charger_base as base
-from barometre.chargement import verification
+from barometre.bd.chargement import verification
 
 # Cas réel, raccourci : le dossier PGA-Eau de Matagami, semaine du 7 septembre 2026.
 MATAGAMI = {

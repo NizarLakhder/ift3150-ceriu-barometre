@@ -10,8 +10,8 @@ import re
 import unittest
 from unittest.mock import MagicMock, call, patch
 
-from barometre.chargement import base_de_donnees
-from barometre.modele.structure import TYPES, instructions, tables
+from barometre.bd.chargement import base_de_donnees
+from barometre.bd.modele.structure import TYPES, instructions, tables
 
 INDEX = {"fiche_acheteur", "fiche_tags", "fiche_titre_recherche", "fiche_fichier_fichier", "identifiant_fournisseur_entreprise",
          "attribution_fournisseur", "soumissionnaire_fournisseur", "municipalite_nom_proche", "organisme_nom_proche"}

@@ -107,8 +107,8 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 
 - **Besoin :** définir une règle à un seul endroit, et offrir des tables prêtes à lire.
 - **Choix :** aucune vue. Les calculs sont dans le code : l'état de chaque municipalité, que lit
-  l'API, dans `barometre/requetes/etat_pga_eau.py`, et chaque contrat compté une fois, dans sa
-  dernière version, dans `barometre/requetes/contrat_courant.py`. La revue du 3 décembre 2026 avait
+  l'API, dans `barometre/bd/requetes/etat_pga_eau.py`, et chaque contrat compté une fois, dans sa
+  dernière version, dans `barometre/bd/requetes/contrat_courant.py`. La revue du 3 décembre 2026 avait
   d'abord gardé une vue, `analyses.etat_pga_eau`, dans `vues.sql`, parce que `exporter_carte.py` la
   lisait ; elle est partie le même jour avec la carte (décision 20).
 - **Justification, donnée aujourd'hui :** le 11 novembre 2026, le superviseur a demandé de justifier
@@ -178,14 +178,17 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 - **Justification, notée à l'époque** (même plan) : un TOML se lit facilement, accepte des
   commentaires, et Python le lit sans bibliothèque de plus ; YAML en demandait une, et un CSV se prête
   mal aux motifs et aux explications.
-- **Limites :** l'ordre des tests et la préparation du texte restent dans `barometre/regles.py`.
-  Toute modification de ces fichiers, même d'un commentaire, change la version des règles.
+- **Limites :** l'ordre des tests et la préparation du texte restent dans
+  `barometre/reperage/regles.py`. Toute modification de ces fichiers, même d'un commentaire, change
+  la version des règles, et un simple déplacement aussi, puisque chaque fichier y entre avec son
+  chemin : le rangement du 8 décembre 2026 l'a changée sans toucher à aucune règle (décision 15).
+  Une BD déjà chargée garde sa version jusqu'au chargement suivant ; rien ne la compare au code.
 
 ### 11. « Aucune trace », jamais « pas de plan »
 
 - **Besoin :** dire l'état de chaque municipalité sans conclure plus que les données.
 - **Choix :** quatre états, calculés à partir des démarches classées, dans
-  `barometre/requetes/etat_pga_eau.py` (décision 7) : PGA-Eau repéré (une démarche d'élaboration ou
+  `barometre/bd/requetes/etat_pga_eau.py` (décision 7) : PGA-Eau repéré (une démarche d'élaboration ou
   une étape), démarche liée repérée (plan d'intervention, démarche voisine…), outil seulement, et
   aucune trace dans les exports chargés. Le 18 novembre 2026 : 10, 11, 5 et 1 255 municipalités.
   L'état « outil seulement » a été séparé des démarches liées le 11 novembre 2026.
@@ -251,28 +254,38 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 - **Besoin :** un code qu'une autre personne peut reprendre, comme l'a demandé le superviseur le
   11 novembre 2026.
 - **Choix :** les commandes restent à la racine. `analyser_seao.py`, `completer_contexte.py` et
-  `charger_base.py` ne font plus qu'enchaîner les étapes, et leur code est rangé par sujet dans
-  `barometre/` ; une quatrième, `exporter_carte.py`, est partie avec la carte (décision 20). Un test
-  vérifie que `barometre/` n'importe jamais un programme. L'API, `api.py`, est un programme de plus
-  à la racine : elle lit la base avec les classes de `barometre/modele/`. Depuis le 3 décembre 2026,
-  les calculs faits à la lecture de la BD (l'état du PGA-Eau, le contrat courant) sont à part, dans
-  `barometre/requetes/` : `modele/` déclare les tables, `requetes/` les lit. Le même jour, le code du
-  chargement resté dans `barometre/modele/` (`conversions.py`, `type_organisme` et les deux
-  `depuis_repertoire`) est passé dans `barometre/chargement/`, et `format_money` et `top`, qui ne
-  servaient qu'à l'analyse, dans `barometre/analyse/` : `modele/` déclare, `requetes/` lit,
-  `chargement/` écrit. Un test vérifie que `modele/` et `requetes/` ne dépendent d'aucune étape.
+  `charger_base.py` ne font plus qu'enchaîner les étapes, et leur code est rangé dans `barometre/` ;
+  une quatrième, `exporter_carte.py`, est partie avec la carte (décision 20). Un test vérifie que
+  `barometre/` n'importe jamais un programme. L'API est un programme de plus à la racine : `api.py`
+  garde ses routes et son lancement. Le 3 décembre 2026, les calculs faits à la lecture de la BD
+  (l'état du PGA-Eau, le contrat courant) ont été mis à part, dans `barometre/requetes/` : `modele/`
+  déclare les tables, `requetes/` les lit. Le même jour, le code du chargement resté dans
+  `barometre/modele/` (`conversions.py`, `type_organisme` et les deux `depuis_repertoire`) est passé
+  dans `barometre/chargement/`, et `format_money` et `top`, qui ne servaient qu'à l'analyse, dans
+  `barometre/analyse/` : `modele/` déclare, `requetes/` lit, `chargement/` écrit. Le 8 décembre
+  2026, `barometre/` a été rangé par rôle, dans un lot à part des nouvelles routes : `reperage/` pour
+  les règles et la lecture de leur fichier, `bd/` pour `modele/`, `chargement/` et `requetes/`, et
+  `api/` pour les règles de comparaison et les formats de réponse de l'API. `chemins.py` et
+  `utilitaires.py` restent à la racine du paquet ; `sources/`, `analyse/` et `contexte/` ne bougent
+  pas. Les tests d'architecture vérifient que `modele/` et `requetes/` ne dépendent d'aucune étape,
+  que `api/` ne lit la BD que par `requetes/`, et qu'aucun fichier de `barometre/` n'importe FastAPI.
 - **Justification, notée à l'époque :** plan de restructuration du 12 novembre 2026 : rien ne change
-  pour la personne qui lance les commandes.
+  pour la personne qui lance les commandes. Le 8 décembre 2026, six fichiers sans rapport entre eux
+  étaient posés à la racine de `barometre/` ; un dossier par rôle dit où chercher. Un dossier commun
+  pour `chemins.py` et `utilitaires.py` aurait été le dossier d'utilitaires général qu'on voulait
+  éviter.
 - **Limites :** les trois programmes réexportent encore les noms déplacés, pour les tests et les
   outils qui les importent. `empreinte` reste dans `utilitaires.py` : deux fichiers du chargement
-  s'en servent, et elle ne dépend d'aucune règle.
+  s'en servent, et elle ne dépend d'aucune règle. Le rangement allonge les imports d'un niveau et a
+  changé la version des règles (décision 10). Les semaines du suivi écrites avant le 8 décembre et le
+  récit du 3 décembre ci-dessus gardent les anciens chemins.
 
 ### 16. Une classe SQLModel par table
 
 - **Besoin :** écrire chaque table de la même façon, sans répéter le SQL, et décrire la structure
   une seule fois.
-- **Choix :** une classe SQLModel par table, dans `barometre/modele/`. Elle déclare les colonnes,
-  leurs types PostgreSQL, les clés, les contraintes et les index, et `barometre/modele/structure.py`
+- **Choix :** une classe SQLModel par table, dans `barometre/bd/modele/`. Elle déclare les colonnes,
+  leurs types PostgreSQL, les clés, les contraintes et les index, et `barometre/bd/modele/structure.py`
   en tire les instructions de création. Les lignes s'écrivent toujours avec les mêmes requêtes, dans
   la transaction du programme. `structure.py` crée aussi ce qui vient avant les tables : les
   extensions, les quatre schémas et la configuration de recherche. Aucun fichier SQL ne reste : la
@@ -294,8 +307,9 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 
 - **Besoin :** changer l'organisation du code sans changer les résultats.
 - **Choix :** des tests sur de petits cas construits, sans les vrais exports ni la BD chargée (218 le
-  3 décembre 2026, 325 le 8 décembre, avec l'API : décision 21) ; une valeur attendue n'est jamais
-  modifiée pour faire passer un test. La restructuration des 17 et 18 novembre
+  3 décembre 2026, 325 le 8 décembre avec l'API, décision 21, puis 329 après le rangement de
+  `barometre/`, décision 15) ; une valeur attendue n'est jamais modifiée pour faire passer un test.
+  La restructuration des 17 et 18 novembre
   2026 a été vérifiée lot par lot contre une exécution de référence, faite le 17 novembre sur le
   commit `763ab78` puis figée : mêmes CSV, même base et même carte. Le 3 décembre 2026, l'état
   final (calculs dans `barometre/requetes/`, structure créée depuis le code, carte retirée, code du
@@ -344,7 +358,7 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 - **Choix :** la carte est retirée du dépôt le 3 décembre 2026 : `exporter_carte.py`, le dossier
   `carte/` et leurs tests. La dernière vue, `analyses.etat_pga_eau`, que seule la carte lisait, part
   avec elle, et `vues.sql` avec la vue : la BD n'a plus aucune vue. L'état du PGA-Eau n'est plus
-  calculé que dans `barometre/requetes/etat_pga_eau.py`, que lit l'API. La chaîne s'arrête au
+  calculé que dans `barometre/bd/requetes/etat_pga_eau.py`, que lit l'API. La chaîne s'arrête au
   chargement.
 - **Justification, notée à l'époque :** on a décidé le 3 décembre 2026 de se concentrer sur le
   back-end. La règle de l'état n'est plus écrite qu'une fois (décisions 7 et 18).
@@ -362,8 +376,9 @@ Les chiffres de cette partie viennent du jeu de vérification, lu par l'API le 8
 - **Besoin :** ajouter des routes sans mêler les paramètres HTTP, les formats de réponse, les
   requêtes et les règles de comparaison.
 - **Choix :** `api.py` n'a que les routes, leurs paramètres et leurs codes d'erreur ;
-  `barometre/reponses.py`, les formats de réponse ; `barometre/requetes/depot.py`, les lectures ;
-  `barometre/comparaison.py`, les règles, sans BD : elles reçoivent le dépôt en paramètre. Le
+  `barometre/api/reponses.py`, les formats de réponse ; `barometre/bd/requetes/depot.py`, les
+  lectures ; `barometre/api/comparaison.py`, les règles, sans BD ni FastAPI : elles reçoivent le
+  dépôt en paramètre. Le
   paramètre `etat` de `/demarches` garde son nom : c'est l'état de la démarche, comme
   `mandat_attribue`, et sa description dans `/docs` le distingue de l'état du repérage. Les lectures
   sont testées sur une petite BD SQLite (`tests/bd_de_test.py`) ; ce qui est propre à PostgreSQL l'est

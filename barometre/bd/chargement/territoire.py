@@ -8,9 +8,9 @@ municipalite_depuis_repertoire). Chaque fichier de référence chargé est noté
 import csv
 from datetime import date, datetime
 
-from barometre.chargement.conversions import code_mrc_de, entier, nombre, region_de, texte
+from barometre.bd.chargement.conversions import code_mrc_de, entier, nombre, region_de, texte
 from barometre.chemins import REGROUPEMENTS_CSV
-from barometre.modele.territoire import FichierReference, IndicateurEau, Mrc, Municipalite, Region
+from barometre.bd.modele.territoire import FichierReference, IndicateurEau, Mrc, Municipalite, Region
 from barometre.sources.mamh import DOSSIER_SOURCES, FICHIERS, lire_csv
 from barometre.utilitaires import empreinte
 

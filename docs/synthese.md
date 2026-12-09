@@ -111,7 +111,7 @@ du projet.
 
 Ce qui a pu être vérifié à ce stade :
 
-- 325 tests automatisés vérifient les comportements délicats du code, comme l'identification des
+- 329 tests automatisés vérifient les comportements délicats du code, comme l'identification des
   fournisseurs, la protection des saisies manuelles, le départage des homonymes, la tolérance aux
   fautes de frappe et les règles de comparaison de l'API;
 - les programmes donnent exactement les mêmes résultats d'une exécution à l'autre, et chaque
