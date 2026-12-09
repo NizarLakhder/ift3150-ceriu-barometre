@@ -91,8 +91,11 @@ du projet.
   le territoire, les organismes, les fiches du SEAO et les analyses, soit 21 tables. Elle cumule
   plusieurs exports sans compter deux fois un même dossier, et garde la dernière version de chaque
   contrat. Ses tables sont déclarées dans le code, avec SQLModel, qui en crée toute la structure.
-- **Une API en lecture seule**, `api.py`, écrite avec FastAPI : elle donne l'état de chaque
-  municipalité et ses démarches, à partir de la base de données.
+- **Une API en lecture seule**, `api.py`, écrite avec FastAPI, qui lit la base de données. Elle
+  retrouve une municipalité par son nom, donne l'état de son PGA-Eau, ses démarches et ses
+  contrats, compare de deux à quatre municipalités sur la population municipale, la population
+  desservie et la longueur du réseau, propose des municipalités de taille comparable, et dit ce
+  que couvrent les données chargées. Ses comparaisons sont descriptives : aucun classement.
 - **Une table des démarches**, tenue à la main dans `demarches.csv` : les 33 dossiers repérés, chacun
   classé après lecture (élaboration d'un PGA-Eau, étape, plan d'intervention, plan de gestion des
   actifs, démarche voisine ou outil). Le code en tire l'état de chaque municipalité du répertoire :
@@ -108,14 +111,17 @@ du projet.
 
 Ce qui a pu être vérifié à ce stade :
 
-- 218 tests automatisés vérifient les comportements délicats du code, comme l'identification des
-  fournisseurs, la protection des saisies manuelles, le départage des homonymes et la tolérance aux
-  fautes de frappe;
+- 325 tests automatisés vérifient les comportements délicats du code, comme l'identification des
+  fournisseurs, la protection des saisies manuelles, le départage des homonymes, la tolérance aux
+  fautes de frappe et les règles de comparaison de l'API;
 - les programmes donnent exactement les mêmes résultats d'une exécution à l'autre, et chaque
   correction a été vérifiée en comparant les sorties avant et après;
 - après chaque réorganisation du code, toute la chaîne a été relancée et comparée à une exécution
   de référence : mêmes fichiers produits, mêmes données, mêmes calculs et mêmes réponses de l'API.
   Les seules différences sont voulues : les vues et la carte, retirées;
+- chaque route de l'API a été comparée, sur la base de données de vérification, à des requêtes SQL
+  écrites à part : mêmes valeurs et mêmes nombres. Les routes déjà là rendent les mêmes réponses
+  qu'avant l'ajout des nouvelles;
 - des fiches représentatives ont été examinées directement dans le JSON et sur les avis publiés;
 - la tolérance aux fautes a été mise à l'épreuve : sur 36 907 fautes introduites exprès dans les noms
   officiels, 83 % sont retrouvées, et aucune ne mène à une mauvaise municipalité;
@@ -141,6 +147,8 @@ Ce qui reste à valider :
 - la couverture réelle de la méthode, par comparaison avec une liste de référence du CERIU;
 - l'interprétation des résultats avec l'expertise municipale du comité aviseur;
 - la place des organismes non municipaux et des municipalités regroupées dans les comparaisons;
+- les chiffres clés de la comparaison et la règle des municipalités comparables (de la moitié au
+  double), choisis provisoirement;
 - la part des mandats de gestion d'actifs que la règle ne voit pas, faute de mots clés dans leur
   titre, et celle qui ne passe jamais par le SEAO.
 

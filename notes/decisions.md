@@ -293,8 +293,9 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
 ### 17. Des tests, et une restructuration vérifiée contre une référence
 
 - **Besoin :** changer l'organisation du code sans changer les résultats.
-- **Choix :** 218 tests sur de petits cas construits, sans les vrais exports ni la base ; une valeur
-  attendue n'est jamais modifiée pour faire passer un test. La restructuration des 17 et 18 novembre
+- **Choix :** des tests sur de petits cas construits, sans les vrais exports ni la BD chargée (218 le
+  3 décembre 2026, 325 le 8 décembre, avec l'API : décision 21) ; une valeur attendue n'est jamais
+  modifiée pour faire passer un test. La restructuration des 17 et 18 novembre
   2026 a été vérifiée lot par lot contre une exécution de référence, faite le 17 novembre sur le
   commit `763ab78` puis figée : mêmes CSV, même base et même carte. Le 3 décembre 2026, l'état
   final (calculs dans `barometre/requetes/`, structure créée depuis le code, carte retirée, code du
@@ -351,3 +352,111 @@ justification dit si elle a été notée à l'époque, et où, ou si elle est do
   retrait garde ses vues jusqu'à `charger_base.py --reinitialiser`. Les contours déjà téléchargés
   (`donnees_reference/contours_municipalites.geojson`) ne servent plus à aucun programme. Le site de
   suivi garde l'historique de la carte, et Git ses fichiers.
+
+## L'API
+
+Les chiffres de cette partie viennent du jeu de vérification, lu par l'API le 8 décembre 2026.
+
+### 21. Les routes, les formats, les lectures et les règles, séparés
+
+- **Besoin :** ajouter des routes sans mêler les paramètres HTTP, les formats de réponse, les
+  requêtes et les règles de comparaison.
+- **Choix :** `api.py` n'a que les routes, leurs paramètres et leurs codes d'erreur ;
+  `barometre/reponses.py`, les formats de réponse ; `barometre/requetes/depot.py`, les lectures ;
+  `barometre/comparaison.py`, les règles, sans BD : elles reçoivent le dépôt en paramètre. Le
+  paramètre `etat` de `/demarches` garde son nom : c'est l'état de la démarche, comme
+  `mandat_attribue`, et sa description dans `/docs` le distingue de l'état du repérage. Les lectures
+  sont testées sur une petite BD SQLite (`tests/bd_de_test.py`) ; ce qui est propre à PostgreSQL l'est
+  dans `tests/test_postgresql.py`, sur une BD chargée.
+- **Justification, donnée le 8 décembre 2026 :** les règles se testent sans BD, et `requetes/`
+  n'importe que `modele/` et `requetes/` (`tests/test_architecture.py`). Garder le nom `etat` ne casse
+  aucun appel existant. Les routes déjà là rendent les mêmes champs qu'avant, vérifiés sur le jeu de
+  vérification ; elles en ont seulement de nouveaux (noms de la région et de la MRC, rappel).
+- **Limites :** SQLite n'a ni `unaccent`, ni décimaux exacts, ni fuseaux horaires : les tests
+  PostgreSQL demandent une BD chargée et ne se lancent qu'avec `BAROMETRE_TEST_PG=1`.
+
+### 22. Trouver une municipalité par son nom
+
+- **Besoin :** « Je travaille à Mascouche ou j'y habite : je connais son nom, pas son code
+  géographique. »
+- **Choix :** `/municipalites?nom=` garde les municipalités dont le nom contient le texte donné,
+  sans tenir compte des majuscules, des accents ni de l'apostrophe courbe ; `%` et `_` y sont pris
+  tels quels. Les bornes de population municipale sont comprises, et un minimum plus grand que le
+  maximum est refusé. Chaque résultat donne son code, sa désignation, sa région et sa MRC.
+- **Justification, donnée le 8 décembre 2026 :** 58 noms sont portés par plusieurs entrées du
+  répertoire, comme Bedford (la ville et le canton) ou L'Ange-Gardien (deux municipalités, que seules
+  la région et la MRC distinguent). `unaccent` est déjà installé par le chargement (décision 4).
+- **Limites :** une faute de frappe ne trouve rien : la recherche n'est pas approchée. SQLite n'ayant
+  pas `unaccent`, les tests le remplacent par une fonction Python ; elle donne les mêmes noms que
+  PostgreSQL sur les 1 281 du répertoire (`tests/test_postgresql.py`).
+
+### 23. Comparer de deux à quatre municipalités
+
+- **Besoin :** au CERIU, comparer plusieurs municipalités ; dans une municipalité, situer la sienne.
+- **Choix :** `/comparaison`, par codes ou par noms exacts (sans tenir compte des majuscules ni des
+  accents), jamais les deux, dans l'ordre demandé. Un nom porté par plusieurs municipalités donne
+  une erreur avec les candidates, un nom inconnu dit lequel, et deux noms de la même municipalité
+  sont refusés : on ne choisit jamais à la place de l'utilisateur. La réponse donne le contexte
+  (région, MRC, état du repérage, nombre de démarches), puis trois chiffres clés : la population
+  municipale (« Population décrétée », `MUN.csv`), la population desservie et la longueur du réseau
+  (Stratégie québécoise d'économie d'eau potable, fichiers de 2024). Chaque valeur a un statut :
+  présente, zéro publié, non disponible, aucune ligne, ou plusieurs lignes. Rien n'est additionné,
+  remplacé ni classé.
+- **Justification, donnée le 8 décembre 2026 :** un zéro publié n'est pas une absence ; une valeur
+  vide veut dire, pour la Stratégie, une municipalité exemptée ou un bilan non approuvé ; une
+  municipalité regroupée a parfois plusieurs lignes sous ses anciens codes, et les additionner
+  donnerait un chiffre que personne n'a publié. Pour la population desservie : 631 valeurs
+  présentes, 1 zéro, 464 non disponibles, 182 municipalités sans ligne et 3 à plusieurs lignes, sur
+  1 281.
+- **Limites :** les chiffres clés sont un choix provisoire, à valider avec le CERIU. L'année du décret
+  de population n'est pas chargée. Les fichiers de la Stratégie sont nommés 2024, mais leur
+  description dit « Année de la stratégie (2023) » : on garde 2024, et le désaccord reste à
+  éclaircir. La longueur du réseau est publiée avec l'indice de fuites, sans autre définition.
+
+### 24. Les municipalités comparables
+
+- **Besoin :** « Je cherche des exemples à une échelle comparable à ma municipalité : comparer
+  Mascouche à Montréal n'est pas forcément pertinent. »
+- **Choix :** `/municipalites/{code}/comparables` demande un critère, la population municipale ou la
+  population desservie, jamais remplacé par l'autre. Une municipalité est retenue si sa valeur est
+  entre la moitié et le double de celle de départ (facteur 2, réglable de plus de 1 à 10, calculé
+  exactement). Elles sont triées de la plus proche à la moins proche, puis par code, avec une limite
+  et, au choix, la même région seulement. La municipalité de départ n'est jamais dans sa liste ; les
+  municipalités sans valeur utilisable sont écartées et comptées par statut. Sans valeur de départ
+  utilisable (zéro, absente ou plusieurs lignes), rien n'est calculé, et la réponse dit pourquoi.
+- **Justification, donnée le 8 décembre 2026 :** une règle qui s'explique en une phrase et se
+  vérifie à la main. Le critère est obligatoire parce que les deux populations diffèrent : Mascouche
+  compte 56 649 habitants et 54 540 personnes desservies. Par population desservie, 27 municipalités
+  sont retenues pour Mascouche, et 650 écartées faute de valeur utilisable.
+- **Limites :** règle provisoire, à valider avec le CERIU : le facteur, les critères, et d'autres
+  critères possibles, comme la longueur du réseau. Une population proche ne veut pas dire des réseaux
+  ou des besoins identiques, et les deux populations ne sont pas de la même année.
+
+### 25. Les contrats d'une municipalité
+
+- **Besoin :** voir les contrats publiés par sa municipalité, et ceux qui touchent l'eau.
+- **Choix :** `/municipalites/{code}/contrats` donne les contrats des organismes de la municipalité,
+  chacun dans sa dernière version (la règle du contrat courant, décision 7), avec sa fiche, son
+  fournisseur, son montant et sa devise, et le lien vers l'avis. Les plus récemment signés viennent
+  d'abord, ceux sans date à la fin, puis par dossier et numéro. Le filtre `eau` reprend la colonne
+  `lie_eau` des règles de repérage.
+- **Justification, donnée le 8 décembre 2026 :** la règle du contrat courant est déjà vérifiée au
+  chargement, et le filtre eau est celui de l'analyse. Mascouche a 155 contrats, dont 9 dont la fiche
+  parle d'eau.
+- **Limites :** le filtre eau est volontairement trop large (décision 9), et un contrat lié à l'eau
+  n'est pas un PGA-Eau. Un montant publié n'est pas une dépense payée. Seuls les exports chargés sont
+  lus.
+
+### 26. Dire ce que couvrent les données
+
+- **Besoin :** savoir sur quelles données repose une réponse, et ce qui manque.
+- **Choix :** `/sources` donne chaque export chargé avec la période de ses publications, lue dans son
+  nom, ses fiches municipales et la première et la dernière date de ses fiches ; les périodes
+  couvertes, fusionnées, et les périodes manquantes ; les fichiers de référence, avec leur date sur
+  le disque.
+- **Justification, donnée le 8 décembre 2026 :** la période d'un export n'est pas celle des
+  événements : l'export de mai 2026 contient une fiche datée du 29 mars 2012. Le jeu de vérification
+  couvre mai 2026, puis du 1er août au 18 octobre 2026 : juin et juillet manquent.
+- **Limites :** la date d'un fichier de référence est celle du disque : elle ne prouve ni sa
+  publication, ni son téléchargement. Les périodes manquantes ne sont comptées qu'entre le premier et
+  le dernier jour couverts.

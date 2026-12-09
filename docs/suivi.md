@@ -604,3 +604,50 @@ Trois demandes pour la suite :
 - La remise du projet au CERIU
 - La présentation et le rapport final, du 7 au 14 décembre
 </div>
+
+---
+
+## Semaine 15 (7 au 13 décembre) : trouver, comparer et situer une municipalité
+
+### Objectifs de la période
+- Retrouver une municipalité par son nom, sans connaître son code
+- Comparer quelques municipalités sur des chiffres clés
+- Proposer des municipalités de taille comparable
+
+### Rencontre du 4 décembre avec le superviseur
+- Les derniers ajouts à l'API : une route pour comparer des municipalités sur deux ou trois chiffres
+  clés, que le CERIU pourra changer, et une route des municipalités semblables
+- Des tests pour les services qu'utilisent les routes
+- Ensuite viennent le rapport et la présentation finale
+
+### Travail réalisé
+
+!!! abstract "Avancement"
+    - [x] La recherche d'une municipalité par son nom, sans tenir compte des majuscules ni des
+          accents, et par population
+    - [x] La comparaison de deux à quatre municipalités, par codes ou par noms : population
+          municipale, population desservie et longueur du réseau, chacune avec son unité, son année
+          et sa source
+    - [x] Les municipalités de taille comparable, selon un critère choisi : la population municipale
+          ou la population desservie
+    - [x] Les contrats d'une municipalité, et ce que couvrent les données chargées : la période de
+          chaque export et les périodes manquantes
+    - [x] Les nouvelles routes testées sur une petite base de données de test, puis vérifiées sur la
+          base de données de vérification ; les routes existantes rendent les mêmes réponses
+
+### Décisions et ajustements
+- Une valeur manquante, un zéro publié et une municipalité publiée en plusieurs lignes restent
+  distincts : rien n'est additionné ni remplacé
+- La comparaison reste descriptive : aucun classement, aucun score
+- On a décidé d'une règle simple pour les municipalités comparables, de la moitié au double ; elle
+  reste à valider avec le CERIU
+
+### Prochaines étapes
+
+<div class="a-confirmer" markdown>
+
+*À venir :*
+
+- Valider avec le CERIU les chiffres clés de la comparaison et la règle des municipalités comparables
+- Le rapport final et la présentation finale
+</div>

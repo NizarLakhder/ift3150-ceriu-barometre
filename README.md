@@ -199,20 +199,29 @@ le 3 décembre 2026 (décision 20).
 
 ## L'API
 
-Une fois la base chargée, `python api.py` sert une API en lecture seule sur
+Une fois la BD chargée, `python api.py` sert une API en lecture seule sur
 <http://127.0.0.1:8000>, avec la même connexion que le chargement. Sa documentation interactive est
 sur `/docs`.
 
 | Route | Ce qu'elle rend |
 |---|---|
-| `/municipalites/{code}` | une municipalité par son code géographique, comme `66097` : son territoire, l'état de son PGA-Eau et ses démarches |
-| `/municipalites` | la liste des municipalités, filtrée par `region`, `mrc` ou `etat` (`pga`, `liee`, `outil` ou `aucune`), par pages (`limite`, `decalage`) |
-| `/etats` | le nombre de municipalités dans chacun des quatre états |
-| `/demarches` | les démarches classées à la main, filtrées par `classement` ou par `etat` |
+| `/municipalites` | les municipalités dont le nom contient `nom` (sans tenir compte des majuscules ni des accents), filtrées par population municipale (`population_min`, `population_max`), `region`, `mrc` ou `etat` (`pga`, `liee`, `outil` ou `aucune`), par pages (`limite`, `decalage`) ; chacune avec son code, sa région et sa MRC, pour distinguer les homonymes |
+| `/municipalites/{code}` | une municipalité par son code géographique, comme `64015` : son territoire, l'état de son PGA-Eau et ses démarches |
+| `/municipalites/{code}/comparables` | les municipalités de taille comparable, selon un `critere` obligatoire (`population_municipale` ou `population_desservie`) : de la moitié au double par défaut (`facteur`), de la plus proche à la moins proche, avec `limite` et `meme_region` |
+| `/municipalites/{code}/contrats` | les contrats publiés de ses organismes, chacun dans sa dernière version, les plus récents d'abord, filtrés ou non par `eau`, par pages |
+| `/comparaison` | deux à quatre municipalités côte à côte, par `codes` ou par `noms` exacts : région, MRC, état, démarches, puis population municipale, population desservie et longueur du réseau, chacune avec son unité, son année, sa source et le statut de chaque valeur |
+| `/etats` | le nombre de municipalités dans chacun des quatre états, pour le Québec, une `region` ou une `mrc` |
+| `/demarches` | les démarches classées à la main, filtrées par `classement`, par `etat` de la démarche (comme `mandat_attribue`) ou par `code_geographique` |
+| `/sources` | les exports du SEAO chargés, avec la période de leurs publications et les dates de leurs fiches, les périodes couvertes et manquantes, et les fichiers de référence |
+
+Par exemple : `/municipalites?nom=mascouche`, `/municipalites/64015/comparables?critere=population_desservie`
+et `/comparaison?noms=Mascouche&noms=Dollard-des-Ormeaux`.
 
 Les routes ne font que lire, et chaque connexion s'ouvre en lecture seule par défaut. Ce n'est pas un
 compte limité à la lecture : pour une mise en ligne, il faudra en créer un. « Aucune trace » veut
-dire aucune trace dans les exports chargés, pas « pas de plan ».
+dire aucune trace dans les exports chargés, pas « pas de plan ». Les comparaisons sont descriptives :
+aucun classement, aucun score. Les chiffres clés et la règle des municipalités comparables sont
+provisoires, à valider avec le CERIU (décisions 23 et 24 de [decisions.md](notes/decisions.md)).
 
 ## Le dépôt
 
@@ -225,10 +234,11 @@ ift3150-ceriu-barometre/
 ├── barometre/                   le code appelé par les programmes, rangé par sujet : analyse/,
 │                                contexte/, sources/, modele/ (une classe SQLModel par table, qui
 │                                déclare sa structure, avec un commentaire par colonne), requetes/
-│                                (les calculs faits à la lecture de la BD), chargement/ (l'écriture
-│                                dans la BD), les règles et la lecture de leur fichier, et
-│                                utilitaires.py, les petites fonctions partagées : texte, dates,
-│                                montants, CSV
+│                                (les calculs faits à la lecture de la BD et les lectures de l'API),
+│                                chargement/ (l'écriture dans la BD), comparaison.py (les règles de
+│                                comparaison de l'API), reponses.py (ses formats de réponse), les
+│                                règles et la lecture de leur fichier, et utilitaires.py, les
+│                                petites fonctions partagées : texte, dates, montants, CSV
 ├── config/                      regles_reperage.toml, les règles de repérage, commentées
 ├── donnees/                     les fichiers tenus à la main : contexte_municipalites.csv,
 │                                regroupements.csv et demarches.csv
@@ -252,9 +262,12 @@ dont les sauvegardes du contexte.
 python -B -m unittest -v
 ```
 
-Les 218 tests portent sur de petits cas construits, sans les vrais exports ni la base. On peut les
+Les 325 tests portent sur de petits cas construits, sans les vrais exports ni la BD chargée : les
+lectures de l'API passent par une petite BD SQLite en mémoire (`tests/bd_de_test.py`). On peut les
 lancer seuls après un changement du code ou des règles de repérage ; le bloc de lancement commence
-aussi par eux.
+aussi par eux. Onze d'entre eux, dans `tests/test_postgresql.py`, lisent une BD PostgreSQL chargée,
+en lecture seule : ils sont ignorés sans `BAROMETRE_TEST_PG=1` (section 6 du
+[guide](notes/lancer_le_projet.md)).
 
 ## Pour aller plus loin
 

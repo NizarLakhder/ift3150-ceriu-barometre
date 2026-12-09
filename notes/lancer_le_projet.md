@@ -52,7 +52,7 @@ le 3 décembre 2026 avec la version actuelle du code, les programmes ont affich�
 | Analyse | 8 971, 7 476, 7 000, 1 561, 2 033, 2 181 et 1 521 fiches municipales, dans l'ordre des exports ci-dessus ; aucun organisme nouveau |
 | Complément du contexte | 1 042 organismes ; 2 cas à trancher à la main (deux régies au nom mal écrit) ; 106 organismes non municipaux |
 | Chargement | 28 611 fiches ; 33 démarches ; « Exports comparés : 7/7 » et « Validation complète : aucun écart avec les CSV » ; 0 dossier à classer ; 91 groupes de fournisseurs à vérifier ; code 0 |
-| Tests | 218 tests réussis |
+| Tests | 218 tests réussis le 3 décembre 2026 ; le 8 décembre, avec les nouvelles routes de l'API, 325 tests, dont 11 ignorés sans `BAROMETRE_TEST_PG=1` (section 6) |
 
 Avec les mêmes fichiers, ces nombres servent de point de comparaison. Chaque programme les affiche
 à la fin. L'état des municipalités se lit ensuite par l'API (`python api.py`, route `/etats`) : sur
@@ -140,6 +140,21 @@ n'annule rien non plus : les données chargées restent en base.
 Chaque colonne est commentée dans sa classe, dans `barometre/modele/`. L'état du PGA-Eau de chaque
 municipalité n'est rangé dans aucune table : `barometre/requetes/etat_pga_eau.py` le calcule à la
 lecture, et l'API en lecture seule (`python api.py`, voir le README) le donne, avec les démarches.
+
+Les lectures de l'API sont dans `barometre/requetes/depot.py`. Leurs tests passent par une petite BD
+SQLite ; ce que SQLite ne fait pas comme PostgreSQL (`unaccent`, décimaux exacts, dates avec leur
+fuseau, lecture seule) se vérifie sur une BD chargée, en lecture seule, avec la connexion de la
+section 1 :
+
+```powershell
+$env:BAROMETRE_TEST_PG = "1"
+python -B -m unittest -v tests.test_postgresql
+Remove-Item Env:BAROMETRE_TEST_PG
+```
+
+Sans cette variable, ces 11 tests sont ignorés : le bloc de lancement du README lance les tests avant
+que la BD soit chargée.
+
 Deux exemples de requêtes :
 
 ```sql
